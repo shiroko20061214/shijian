@@ -1,0 +1,6 @@
+pywebview==6.2.1
+pythonnet==3.2.1
+sqlcipher3-wheels==0.5.7
+psutil==7.2.2
+pyinstaller==6.22.3
+

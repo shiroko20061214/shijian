@@ -1,0 +1,48 @@
+{
+  "name": "shijian",
+  "displayName": "拾笺 · Shijian",
+  "version": "1.0.0",
+  "description": "读取本机 QQ（NTQQ）加密聊天记录，提供全文检索、按会话导出、HTTP API 与 MCP 工具。",
+  "homepage": "https://github.com/shiroko20061214/shijian",
+  "repository": "https://github.com/shiroko20061214/shijian",
+  "license": "CC-BY-SA-4.0",
+  "platforms": ["windows-x64"],
+  "transport": {
+    "type": "stdio",
+    "command": "%LOCALAPPDATA%\\Shijian\\Shijian.exe",
+    "args": ["--mcp"]
+  },
+  "install": {
+    "download": "https://raw.githubusercontent.com/shiroko20061214/shijian/main/dist/Shijian.exe",
+    "target": "%LOCALAPPDATA%\\Shijian\\Shijian.exe",
+    "script": "https://raw.githubusercontent.com/shiroko20061214/shijian/main/install.ps1"
+  },
+  "capabilities": {
+    "tools": [
+      "shijian_sources",
+      "shijian_open",
+      "shijian_chats",
+      "shijian_search",
+      "shijian_messages",
+      "shijian_export",
+      "shijian_job",
+      "shijian_cancel",
+      "shijian_settings",
+      "shijian_actions",
+      "shijian_action",
+      "shijian_elevate",
+      "shijian_picture_download",
+      "shijian_qq_status",
+      "shijian_qq_groups",
+      "shijian_qq_key",
+      "shijian_pictures"
+    ],
+    "resources": false,
+    "prompts": false
+  },
+  "requirements": {
+    "os": "Windows 10/11 x64",
+    "qq": "已安装并登录 NTQQ",
+    "network": "仅回环，无需联网（图片按需取图时除外）"
+  }
+}

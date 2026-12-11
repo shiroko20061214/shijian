@@ -1,0 +1,58 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: https://q1.qlogo.cn https://p.qlogo.cn; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<title>拾笺 · QQ 聊天记录</title><style>/*BOOTSTRAP*/</style><style>/*DESIGN*/</style></head>
+<body><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="display:none"><!--SPRITES--></svg>
+<div class="shell"><aside class="rail"><div class="brand"><div class="brandmark" data-i="layers"></div><div><strong>拾笺</strong><small>QQ 聊天档案</small></div></div>
+<nav><button id="navHome" class="navitem active"><i data-i="grid-1x2"></i>数据源</button><button id="navChat" class="navitem"><i data-i="chat-square-text"></i>会话查看器</button><button id="navSettings" class="navitem"><i data-i="sliders"></i>设置</button></nav>
+<div class="railfoot"><button id="theme" class="navitem"><i data-i="moon-stars"></i><span>深色外观</span></button><button id="about" class="navitem"><i data-i="info-circle"></i>关于拾笺</button><div class="localmark"><b></b> 本地工作区</div></div></aside>
+<main><section id="home" class="screen"><header><div><h1>数据源</h1></div><div class="actions"><button id="launch" class="soft"><i data-i="play-circle"></i>启动 QQ</button><button id="refresh" class="soft"><i data-i="arrow-clockwise"></i>重新检测</button></div></header>
+<div class="hero"><div class="herocopy"><div class="heroicon"><i data-i="collection"></i></div><h2>打开聊天档案</h2><p>从本机 QQ 消息库、JSONL 或拾笺档案开始，<br>查找一段对话，或导出需要的记录。</p><div class="actions"><button id="open" class="white"><i data-i="folder2-open"></i>打开记录文件</button><button id="resume" class="ghostlight" hidden>继续阅读 <i data-i="arrow-up-right"></i></button></div></div>
+<div class="art" aria-hidden="true"><div class="orbits"></div><div class="sheet sheet-back"></div><div class="sheet sheet-mid"></div><div class="sheet sheet-front"><span class="articon"><i data-i="chat-square-text"></i></span><div class="rule big"></div><div class="rule small"></div><div class="artline"></div><div class="artbubble"></div><div class="artbubble second"></div></div></div></div>
+<section class="panel archive-help" id="archiveGuide" hidden><h2>可打开的文件</h2><dl class="filetypes"><div><dt>SJDB</dt><dd>拾笺索引档案</dd></div><div><dt>JSONL / NDJSON</dt><dd>逐行消息记录</dd></div><div><dt>DB / SQLite</dt><dd>离线消息库备份</dd></div></dl></section><div class="sources"><article class="panel"><div class="panelhead"><div class="sectiontitle"><i data-i="hdd-stack"></i><h2>本机消息库</h2></div><button id="folder" class="textbtn">选择目录</button></div><div id="stores" class="entries" aria-live="polite"></div></article>
+<div class="sidecards"><article class="panel"><div class="panelhead"><div class="sectiontitle"><i data-i="window-stack"></i><h2>QQ 实例</h2></div></div><div id="processes" class="entries"></div></article><article class="panel" id="qqCard"><div class="sectiontitle"><i data-i="database-check"></i><h2>直连 QQ</h2></div><p id="qqText">正在检测…</p><div id="depBar" class="depbar" hidden><div class="depbar-fill" id="depBarFill"></div></div><p id="depText" class="depnote" hidden></p><div class="modalbuttons"><button id="qqStart" class="soft">连接 QQ</button><button id="depInstall" class="soft" hidden>下载 Node</button></div></article></div></div></section>
+<section id="reader" class="screen" hidden><header><h1>会话查看器</h1><div id="readerTools" class="actions" hidden>
+<details id="displayTools"><summary class="soft"><i data-i="sliders"></i>显示设置</summary><div class="settings-menu">
+<button id="avatarNet" class="soft" aria-pressed="true" title="开启后向腾讯请求可见号码的当前公开头像">在线头像：开</button>
+<label id="sizeLabel">在线头像尺寸<select id="avatarSize"><option value="40">40 像素</option><option value="100" selected>100 像素</option><option value="140">140 像素</option><option value="640">640 像素</option><option value="0">原图</option></select></label>
+<button id="profileDb" class="soft" hidden>指定昵称库</button><button id="contacts" class="soft" hidden>补充资料</button></div></details>
+<button id="export" class="primary"><i data-i="download"></i>导出记录</button></div></header>
+<div id="readerEmpty" class="panel empty"><i data-i="journal-text"></i><h2>还没有打开档案</h2><p>选择已有的聊天档案即可开始阅读。</p><button id="backHome" class="primary"><i data-i="folder2-open"></i>打开记录文件</button></div>
+<div id="workspace" hidden><div class="readergrid"><aside class="chatcol panel"><div class="chathead"><h2>会话</h2><span id="chatCount" class="count"></span></div><label class="searchbox"><i data-i="search"></i><input id="findChat" placeholder="会话名或号码" aria-label="查找会话或号码"></label>
+<div class="pills" id="kinds"><button data-kind="" class="on">全部</button><button data-kind="group">群聊</button><button data-kind="private">私聊</button></div><div id="chats" class="scroll"></div></aside>
+<article class="thread panel"><div class="threadhead"><div><h2 id="title">全部会话</h2><small id="origin"></small></div><button id="sort" class="soft mini">最新在前</button></div>
+<div class="searchrow"><label class="searchbox"><i data-i="search"></i><input id="q" placeholder="搜索正文，输入关键词" aria-label="搜索正文"></label><button id="filtersBtn" class="soft" aria-expanded="false" aria-controls="filters"><i data-i="sliders"></i><span id="filterLabel">筛选</span></button></div>
+<div id="filters" class="filtergrid" hidden><label>匹配方式<select id="match"><option value="literal">连续片段</option><option value="words">包含全部词（空格分隔）</option></select></label><label>发送者<input id="sender" placeholder="昵称片段、完整 QQ 或 UID"></label><label>消息类型<select id="type"><option value="">全部类型</option></select></label><label>发送时身份<select id="role"><option value="">全部身份</option><option value="owner">群主</option><option value="admin">管理员</option><option value="member">成员</option><option value="unknown">未记录</option></select></label><label>开始日期<input type="date" id="start"></label><label>结束日期<input type="date" id="end"></label><button class="textbtn" id="clear">清除筛选</button></div>
+<p id="queryProblem" class="query-problem" role="status" hidden></p><div id="stream" class="scroll" aria-label="聊天记录"></div><footer class="pager"><span id="results" aria-live="polite"></span><div><button id="prev" class="iconbtn" title="上一页" aria-label="上一页"><i data-i="arrow-left"></i></button><button id="next" class="iconbtn" title="下一页" aria-label="下一页"><i data-i="arrow-right"></i></button></div></footer></article></div></div></section>
+<section id="settings" class="screen" hidden><header><h1>设置</h1><button id="runtimeRefresh" class="soft"><i data-i="arrow-clockwise"></i>重新检测</button></header>
+<div class="settings-body"><div class="settings-intro"><h2>运行环境</h2><p>按需安装 Windows x64 环境。档案阅读、搜索和导出可直接使用。</p></div>
+<div id="runtimeList" class="runtime-list" aria-label="可选运行环境"></div><p id="runtimeProblem" class="query-problem" role="status" hidden></p>
+<div class="install-location"><i data-i="folder2-open"></i><div><strong>当前用户安装</strong><p>独立环境保存在 <code>%LOCALAPPDATA%\Shijian\Runtimes</code>。安装后可打开目录使用，系统 PATH 保持原设置。</p></div></div></div>
+<div class="settings-body"><div class="settings-intro"><h2>聊天图片</h2><p>图片优先读本机 QQ 缓存。未缓存的图片需要联网从腾讯取，链接会过期。</p></div>
+<div class="pref-list">
+<label class="pref-row"><span><strong>联网下载未缓存的图片</strong><small>关闭时只显示本地缓存，无缓存显示占位。链接带登录凭据，通常几天后失效。</small></span><input type="checkbox" id="prefOnline"></label>
+<label class="pref-row"><span><strong>导出时打包图片</strong><small>导出会话时把图片复制到 <code>images/</code> 子目录，并在记录里标注文件名。</small></span><input type="checkbox" id="prefExportImages"></label>
+<label class="pref-row"><span><strong>单张大小上限</strong><small>超过此大小的图片不下载，避免卡顿。</small></span><select id="prefMaxBytes" class="soft"><option value="1048576">1 MB</option><option value="5242880">5 MB</option><option value="10485760">10 MB</option><option value="20971520">20 MB</option></select></label>
+<label class="pref-row"><span><strong>每次加载最多下载</strong><small>防止一次加载触发大量请求。</small></span><input type="number" id="prefMaxPerLoad" min="0" max="200" step="5"></label>
+</div>
+<p id="picStat" class="muted" role="status"></p>
+<div class="install-location"><i data-i="images"></i><div><strong>缓存位置</strong><p>普通图片在 <code>nt_data\Pic</code>，动画表情在 <code>nt_data\Emoji</code>。设置保存到 <code>%LOCALAPPDATA%\Shijian\picture_prefs.json</code>。</p></div></div></div>
+<div class="settings-body"><div class="settings-intro"><h2>运行权限</h2><p>写入被拒绝时（提示 WinError 5 / 拒绝访问），可以用管理员身份重启一次。提权不会改系统设置，也不会自动执行。</p></div>
+<div class="runbox"><p id="adminStat" class="muted" role="status">正在检测权限…</p>
+<div class="modalbuttons"><button id="elevate" class="soft"><i data-i="shield-lock"></i>以管理员身份重启</button></div></div>
+<p class="muted">权限只在当前这一次运行有效。管理员模式下窗口标题会带「管理员」字样。</p></div>
+<div class="settings-body"><div class="settings-intro"><h2>AI 接口</h2><p>供 AI 或脚本读取聊天记录。只监听本机回环地址，外部无法访问。所有设置和操作都走同一套接口。</p></div>
+<div class="pref-list">
+<label class="pref-row"><span><strong>启动时开启 HTTP API</strong><small>监听 127.0.0.1:8737，用随机 token 鉴权。token 与端口写到 <code>%LOCALAPPDATA%\Shijian\api.json</code>。</small></span><input type="checkbox" id="prefApiOn"></label>
+<label class="pref-row"><span><strong>API 端口</strong><small>被占用时自动顺延。</small></span><input type="number" id="prefApiPort" min="1024" max="65535"></label>
+</div>
+<p id="apiStat" class="muted" role="status"></p>
+<div class="modalbuttons"><button id="apiHandoff" class="primary"><i data-i="clipboard"></i>复制给 AI 的提示词</button><button id="apiMcp" class="soft">MCP 配置</button><button id="apiCopy" class="soft">复制 API 信息</button></div>
+<p class="muted">点「复制给 AI 的提示词」会：开启 HTTP API → 生成一段短提示词 → 复制到剪贴板。粘给任意 AI 即可让它自己读文档、调接口。MCP 走 stdio，AI 客户端配置好后按需拉起，常驻不占端口。<br>读写设置走 <code>/settings</code>，执行任意操作走 <code>/action</code>，看进度走 <code>/job</code>。</p>
+</div>
+</section></main></div>
+<dialog id="modal" aria-labelledby="modalTitle"><div class="modalhead"><h2 id="modalTitle"></h2><button class="iconbtn" id="closeModal" aria-label="关闭"><i data-i="x-lg"></i></button></div><div id="modalBody"></div></dialog>
+<div id="busy" hidden role="status"><div class="busycard"><div class="ring" id="busyRing"><svg viewBox="0 0 80 80" aria-hidden="true"><circle class="ringbg" cx="40" cy="40" r="34"></circle><circle class="ringfg" id="ringFg" cx="40" cy="40" r="34"></circle></svg><span id="ringPct">0%</span></div><h2 id="busyText">正在读取…</h2><div class="jobbar" aria-hidden="true"><div class="jobbar-fill" id="jobFill"></div></div><p id="jobNote" class="jobnote"></p><button id="cancel" class="soft">取消操作</button></div></div><div id="toast" role="status" hidden></div>
+<section id="logpanel" class="logpanel collapsed" aria-label="运行日志">
+<header><button id="logToggle" aria-expanded="false" aria-controls="logContent"><i data-i="chevron-down"></i>运行日志 <span id="logCount" class="count">0</span></button><span id="logStat" role="status">就绪</span></header>
+<div id="logContent" hidden><div class="logtools"><label class="searchbox"><input id="logFind" placeholder="过滤日志" aria-label="过滤日志"></label><select id="logLevel" class="soft mini" aria-label="日志级别"><option value="">全部级别</option><option value="info">信息</option><option value="warn">警告</option><option value="error">错误</option><option value="debug">调试</option></select><button id="logCopy" class="soft mini">复制</button><button id="logExport" class="soft mini">导出</button><button id="logClear" class="textbtn mini">清空</button></div><div id="logBody" class="logbody scroll"></div></div></section>
+<script>/*APP*/</script></body></html>

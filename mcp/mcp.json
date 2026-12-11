@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "shijian": {
+      "command": "C:\\Users\\<你的用户名>\\AppData\\Local\\Shijian\\Shijian.exe",
+      "args": ["--mcp"],
+      "env": {}
+    }
+  }
+}

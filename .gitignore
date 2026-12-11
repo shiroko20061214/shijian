@@ -1,0 +1,34 @@
+# 数据库与密钥：绝不入库
+db_key.txt
+*.key
+*.db
+*.db-wal
+*.db-shm
+nt_msg_*
+salt_probe.bin
+.ntqq_probe/
+
+# 本地导出产物（含聊天内容）
+out/
+*.jsonl
+
+# 构建产物（exe 单独放行，见文件末尾）
+build-*/
+build-desktop/
+build-new/
+dist-new/
+*.pyc
+__pycache__/
+*.egg-info/
+.venv/
+venv/
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 发布用：仓库里保留成品 exe
+!dist/
+!dist/*.exe

@@ -1,0 +1,54 @@
+﻿body{display:grid;height:100vh;grid-template-rows:minmax(0,1fr) auto}
+.shell{height:100%;min-height:0}
+.logpanel{background:var(--rail);color:var(--ink);border-top:1px solid var(--line);font-size:12px;min-width:0}
+.logpanel header{height:34px;padding:0 17px;gap:14px;margin:0}
+#logToggle{display:inline-flex;align-items:center;gap:8px;font-weight:600;min-height:30px}
+#logToggle .ic{transform:rotate(180deg)}
+#logToggle[aria-expanded=true] .ic{transform:none}
+#logCount{font:11px/1.5 Consolas,monospace;color:var(--muted);background:var(--soft);border-radius:6px;padding:0 5px}
+#logCount.has-error{color:#fff;background:#a23f33}
+#logCount.has-warn{color:#321c00;background:#e9b95e}
+#logStat{color:var(--muted);font-variant-numeric:tabular-nums}
+#logContent{display:flex;flex-direction:column;height:clamp(120px,27vh,250px);border-top:1px solid var(--line)}
+.logtools{display:flex;gap:6px;align-items:center;padding:6px 16px;border-bottom:1px solid var(--line)}
+.logtools .searchbox{max-width:16rem;min-width:50px;padding:3px 9px}
+.logbody{flex:1;font:12px/1.6 Consolas,"Microsoft YaHei UI",monospace;padding:4px 8px}
+.logrow{display:grid;grid-template-columns:68px 36px minmax(0,1fr);gap:8px;padding:2px 8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.logrow .lt,.logrow.debug{color:var(--muted)}
+.logrow .lv{font-weight:600}
+.logrow.error{background:color-mix(in srgb,#c14337 11%,var(--surface))}
+.logrow.warn{background:color-mix(in srgb,#ca9d1e 12%,var(--surface))}
+.logrow.info .lv{color:var(--accent)}
+
+
+/* 依赖下载进度条 */
+.depbar {
+    height: 6px;
+    background: rgba(0, 0, 0, .08);
+    border-radius: 3px;
+    overflow: hidden;
+    margin: 8px 0 6px;
+}
+
+.depbar-fill {
+    height: 100%;
+    width: 0%;
+    background: #2f6f4f;
+    border-radius: 3px;
+    transition: width .25s ease;
+}
+
+.depnote {
+    font-size: 12px;
+    color: #6a7268;
+    margin: 0 0 8px;
+    word-break: break-all;
+}
+
+html.dark .depbar {
+    background: rgba(255, 255, 255, .12);
+}
+
+html.dark .depnote {
+    color: #9aa89e;
+}

@@ -1,0 +1,527 @@
+[
+  {
+    "name": "Ntv2UploadRequest",
+    "command": 0,
+    "sub": 100
+  },
+  {
+    "name": "GetPskey",
+    "command": 4138,
+    "sub": 0
+  },
+  {
+    "name": "FetchDownloadRkeys",
+    "command": 36967,
+    "sub": 202
+  },
+  {
+    "name": "FetchFriendListPage",
+    "command": 4052,
+    "sub": 1
+  },
+  {
+    "name": "FetchGroupDetail",
+    "command": 2189,
+    "sub": 0
+  },
+  {
+    "name": "FetchGroupList",
+    "command": 4069,
+    "sub": 2
+  },
+  {
+    "name": "FetchGroupMemberListPage",
+    "command": 4071,
+    "sub": 3
+  },
+  {
+    "name": "FetchGroupRequests",
+    "command": 4288,
+    "sub": null
+  },
+  {
+    "name": "FetchGroupRequestsByUid",
+    "command": 4288,
+    "sub": null
+  },
+  {
+    "name": "FetchRobotUinRanges",
+    "command": 1174,
+    "sub": 0
+  },
+  {
+    "name": "GetStrangerStatus",
+    "command": 4065,
+    "sub": 2
+  },
+  {
+    "name": "FetchUserProfile",
+    "command": 4065,
+    "sub": 2
+  },
+  {
+    "name": "FetchUserProfileByUid",
+    "command": 4065,
+    "sub": 2
+  },
+  {
+    "name": "GetBuddyRecommendArk",
+    "command": 4790,
+    "sub": 0
+  },
+  {
+    "name": "GetGroupRecommendArk",
+    "command": 2231,
+    "sub": 5
+  },
+  {
+    "name": "SendTuwenArk",
+    "command": 3522,
+    "sub": 34
+  },
+  {
+    "name": "SetFriendCategory",
+    "command": 4693,
+    "sub": 0
+  },
+  {
+    "name": "FetchAiVoice",
+    "command": 37531,
+    "sub": 0
+  },
+  {
+    "name": "FetchAiVoiceList",
+    "command": 37533,
+    "sub": 0
+  },
+  {
+    "name": "GetGroupTodoList",
+    "command": 38004,
+    "sub": 0
+  },
+  {
+    "name": "GroupTodo",
+    "command": 3984,
+    "sub": null
+  },
+  {
+    "name": "GetFilesetDetail",
+    "command": 37843,
+    "sub": 1
+  },
+  {
+    "name": "ListFilesets",
+    "command": 37842,
+    "sub": 1
+  },
+  {
+    "name": "GetDownloadUrl",
+    "command": 37844,
+    "sub": 1
+  },
+  {
+    "name": "GetFlashDownload",
+    "command": 4777,
+    "sub": 200
+  },
+  {
+    "name": "DeleteFlashFile",
+    "command": 37895,
+    "sub": 1
+  },
+  {
+    "name": "RenameFlashFile",
+    "command": 37927,
+    "sub": 0
+  },
+  {
+    "name": "ApplyFileset",
+    "command": 37839,
+    "sub": 1
+  },
+  {
+    "name": "CommitFile",
+    "command": 37840,
+    "sub": 1
+  },
+  {
+    "name": "CompleteFileset",
+    "command": 37851,
+    "sub": 1
+  },
+  {
+    "name": "SetFilesetStatus",
+    "command": 37841,
+    "sub": 1
+  },
+  {
+    "name": "ApplyUpload",
+    "command": 4777,
+    "sub": 103
+  },
+  {
+    "name": "PrepareUpload",
+    "command": 4777,
+    "sub": 100
+  },
+  {
+    "name": "SendFlashMsg",
+    "command": 37847,
+    "sub": 1
+  },
+  {
+    "name": "FetchSysFace",
+    "command": 37205,
+    "sub": 1
+  },
+  {
+    "name": "ApproveDoubtBuddyReq",
+    "command": 3442,
+    "sub": 0
+  },
+  {
+    "name": "ClearFriendRemark",
+    "command": 37167,
+    "sub": 0
+  },
+  {
+    "name": "DeleteFriend",
+    "command": 4715,
+    "sub": 0
+  },
+  {
+    "name": "GetDoubtBuddyReq",
+    "command": 3433,
+    "sub": 0
+  },
+  {
+    "name": "HandleFriendRequest",
+    "command": 2909,
+    "sub": 44
+  },
+  {
+    "name": "RejectDoubtBuddyReq",
+    "command": 3433,
+    "sub": 0
+  },
+  {
+    "name": "SetFriendRemark",
+    "command": 37166,
+    "sub": 0
+  },
+  {
+    "name": "GetAtAllRemain",
+    "command": 2215,
+    "sub": 0
+  },
+  {
+    "name": "KickMember",
+    "command": 2208,
+    "sub": 1
+  },
+  {
+    "name": "KickMembers",
+    "command": 2208,
+    "sub": 1
+  },
+  {
+    "name": "LeaveGroup",
+    "command": 4247,
+    "sub": 1
+  },
+  {
+    "name": "MuteAll",
+    "command": 2202,
+    "sub": 0
+  },
+  {
+    "name": "MuteMember",
+    "command": 4691,
+    "sub": 1
+  },
+  {
+    "name": "SetAddOption",
+    "command": 2202,
+    "sub": 0
+  },
+  {
+    "name": "SetAddRequest",
+    "command": 4296,
+    "sub": null
+  },
+  {
+    "name": "SetAdmin",
+    "command": 4246,
+    "sub": 1
+  },
+  {
+    "name": "SetGroupName",
+    "command": 2202,
+    "sub": 15
+  },
+  {
+    "name": "SetGroupRemark",
+    "command": 3862,
+    "sub": 1
+  },
+  {
+    "name": "SetMemberCard",
+    "command": 2300,
+    "sub": 3
+  },
+  {
+    "name": "FetchGroupExtInfo",
+    "command": 3824,
+    "sub": 1
+  },
+  {
+    "name": "SetMemberInvitePolicy",
+    "command": 2202,
+    "sub": 0
+  },
+  {
+    "name": "SetNewMemberHistoryVisibility",
+    "command": 2202,
+    "sub": 0
+  },
+  {
+    "name": "SetMemberPermission",
+    "command": 2202,
+    "sub": 0
+  },
+  {
+    "name": "SetSearch",
+    "command": 2202,
+    "sub": 0
+  },
+  {
+    "name": "GetGroupCategoryTags",
+    "command": 38524,
+    "sub": 0
+  },
+  {
+    "name": "AddGroupCategoryTag",
+    "command": 38525,
+    "sub": 0
+  },
+  {
+    "name": "DeleteGroupCategoryTag",
+    "command": 38526,
+    "sub": 0
+  },
+  {
+    "name": "SetSpecialTitle",
+    "command": 2300,
+    "sub": 2
+  },
+  {
+    "name": "ModifyGroupExtInfo",
+    "command": 3840,
+    "sub": 3
+  },
+  {
+    "name": "CreateGroupFolder",
+    "command": 1751,
+    "sub": 0
+  },
+  {
+    "name": "DeleteGroupFile",
+    "command": 1750,
+    "sub": 3
+  },
+  {
+    "name": "DeleteGroupFolder",
+    "command": 1751,
+    "sub": 1
+  },
+  {
+    "name": "GetGroupFileCount",
+    "command": 1752,
+    "sub": 2
+  },
+  {
+    "name": "GetGroupFileSpace",
+    "command": 1752,
+    "sub": 3
+  },
+  {
+    "name": "GetGroupFileUrl",
+    "command": 1750,
+    "sub": 2
+  },
+  {
+    "name": "GetGroupPttUrl",
+    "command": 4718,
+    "sub": 200
+  },
+  {
+    "name": "GetGroupVideoUrl",
+    "command": 4586,
+    "sub": 200
+  },
+  {
+    "name": "GetPrivateFileUrl",
+    "command": 3639,
+    "sub": 1200
+  },
+  {
+    "name": "GetPrivatePttUrl",
+    "command": 4717,
+    "sub": 200
+  },
+  {
+    "name": "GetPrivateVideoUrl",
+    "command": 4585,
+    "sub": 200
+  },
+  {
+    "name": "ListGroupFilesPage",
+    "command": 1752,
+    "sub": 1
+  },
+  {
+    "name": "MoveGroupFile",
+    "command": 1750,
+    "sub": 5
+  },
+  {
+    "name": "PublishGroupFile",
+    "command": 1753,
+    "sub": 4
+  },
+  {
+    "name": "RenameGroupFile",
+    "command": 1750,
+    "sub": 4
+  },
+  {
+    "name": "RenameGroupFolder",
+    "command": 1751,
+    "sub": 2
+  },
+  {
+    "name": "TransGroupFile",
+    "command": 1753,
+    "sub": 0
+  },
+  {
+    "name": "UploadGroupFileRequest",
+    "command": 1750,
+    "sub": 0
+  },
+  {
+    "name": "UploadPrivateFileRequest",
+    "command": 3639,
+    "sub": 1700
+  },
+  {
+    "name": "SendLike",
+    "command": 2021,
+    "sub": 104
+  },
+  {
+    "name": "SendPoke",
+    "command": 3795,
+    "sub": 1
+  },
+  {
+    "name": "SetEssence",
+    "command": 3756,
+    "sub": null
+  },
+  {
+    "name": "FetchReactionSummary",
+    "command": 36996,
+    "sub": 1
+  },
+  {
+    "name": "GetEmojiLikes",
+    "command": 36995,
+    "sub": 1
+  },
+  {
+    "name": "SetReaction",
+    "command": 36994,
+    "sub": null
+  },
+  {
+    "name": "FinalizeOfflineFile",
+    "command": 3639,
+    "sub": 800
+  },
+  {
+    "name": "ClickInlineKeyboardButton",
+    "command": 4398,
+    "sub": 1
+  },
+  {
+    "name": "SendGroupSign",
+    "command": 3767,
+    "sub": 1
+  },
+  {
+    "name": "TranslateEnToZh",
+    "command": 2448,
+    "sub": 2
+  },
+  {
+    "name": "RequestDbKey",
+    "command": 3294,
+    "sub": 2
+  },
+  {
+    "name": "ImageOcr",
+    "command": 3591,
+    "sub": 0
+  },
+  {
+    "name": "FetchCustomFaceDetail",
+    "command": 36910,
+    "sub": 1
+  },
+  {
+    "name": "ModifyCustomFace",
+    "command": 36910,
+    "sub": 1
+  },
+  {
+    "name": "MoveCustomFace",
+    "command": 36910,
+    "sub": 1
+  },
+  {
+    "name": "OrderCustomFace",
+    "command": 36911,
+    "sub": 1
+  },
+  {
+    "name": "GetLike",
+    "command": 2029,
+    "sub": null
+  },
+  {
+    "name": "GetUnidirectionalFriendList",
+    "command": 3607,
+    "sub": 0
+  },
+  {
+    "name": "SetInputStatus",
+    "command": 3284,
+    "sub": 1
+  },
+  {
+    "name": "SetProfile",
+    "command": 4394,
+    "sub": 2
+  },
+  {
+    "name": "SetSelfLongNick",
+    "command": 4394,
+    "sub": 2
+  },
+  {
+    "name": "ForceFetchClientKey",
+    "command": 4138,
+    "sub": 1
+  }
+]

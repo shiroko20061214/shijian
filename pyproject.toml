@@ -1,0 +1,22 @@
+[project]
+name = "ntqq-toolkit"
+version = "0.1.0"
+description = "NTQQ 数据库离线解密与导出（本地授权数据）"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "sqlcipher3-wheels>=0.5.7",
+]
+
+[project.scripts]
+ntqq-toolkit = "ntqq.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["ntqq"]
+
+[tool.setuptools.package-data]
+ntqq = ["*.py"]
