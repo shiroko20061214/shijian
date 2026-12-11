@@ -6,7 +6,7 @@ Windows x64 单文件程序，不装 Python、不连任何外部服务、不上�
 
 - 许可：**CC BY-SA 4.0**
 - 成品： [`dist/Shijian.exe`](dist/Shijian.exe)（约 16 MB，双击即用）
-- 文档：[`docs/AI_API.md`](docs/AI_API.md) · [`docs/PRINCIPLE.md`](docs/PRINCIPLE.md) · [`docs/PITFALLS.md`](docs/PITFALLS.md)
+- 文档：[`docs/AI_API.md`](docs/AI_API.md) · [`docs/MIGRATE.md`](docs/MIGRATE.md) · [`docs/PRINCIPLE.md`](docs/PRINCIPLE.md) · [`docs/PITFALLS.md`](docs/PITFALLS.md)
 
 ---
 
@@ -22,6 +22,28 @@ Windows x64 单文件程序，不装 Python、不连任何外部服务、不上�
 | 协议调用 | 105 个 OIDB 协议，发消息 / 禁言 / 踢人 / 改名片 |
 | HTTP API | 只监听 `127.0.0.1`，随机 token，`GET /job` 看进度 |
 | MCP | stdio JSON-RPC，AI 客户端一行配置接入 |
+
+---
+
+
+## 为什么不走协议端
+
+市面上另一类做法是：把 QQ 账号登录进一个第三方客户端（NapCat / OneBot 一类），再从协议层导记录。
+
+能做，但代价是这个账号：
+
+- **多一台登录设备**：异地登录、风控、封号面都由协议端承担
+- **依赖上游活着**：协议端要持续适配 QQ 版本，上游一停，用户就被冻在某个 QQ 版本上
+- **要常驻一个无界面 QQ**：机器上始终跑着第二个客户端
+
+拾笺走另一条路：只在本机 QQ 进程里取一次数据库密钥，之后全部离线读本地库。
+
+- 不新增登录设备，不改变账号的登录状态
+- 不依赖任何协议端上游
+- 关掉 QQ 也能读（有库即可）
+
+代价是只覆盖 Windows，且 QQ 大版本升级后需要跟着适配密钥与库结构。
+这条边界写在这里，方便你按自己的场景选。
 
 ---
 
