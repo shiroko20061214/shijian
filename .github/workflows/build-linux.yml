@@ -60,21 +60,17 @@ jobs:
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
       - name: 安装系统 WebKit
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-gi gir1.2-gtk-3.0 \
+          sudo apt-get install -y python3-gi python3-venv python3-pip gir1.2-gtk-3.0 \
             gir1.2-webkit2-4.0 libwebkit2gtk-4.0-37 || \
           sudo apt-get install -y python3-gi gir1.2-gtk-3.0 \
             gir1.2-webkit2-4.1 libwebkit2gtk-4.1-0
 
       - name: 安装 Python 依赖
         run: |
-          python -m venv --system-site-packages .venv
+          python3 -m venv --system-site-packages .venv
           . .venv/bin/activate
           pip install -U pip wheel
           pip install -r requirements-linux.txt pywebview pyinstaller
