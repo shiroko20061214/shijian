@@ -1,6 +1,8 @@
 # -*- mode: python ; coding: utf-8 -*-
 """拾笺 Linux GUI 打包（GTK/WebKit2，单文件）"""
+import glob
 from pathlib import Path
+
 from PyInstaller.utils.hooks import collect_all
 
 root = Path(SPECPATH)
@@ -12,9 +14,11 @@ data = [
     (str(root / "LICENSE"), "."),
 ]
 
+# 系统 gi + typelib（Gtk / WebKit2 都是动态加载，PyInstaller 静态分析看不到）
 gi_data, gi_bins, gi_hidden = collect_all("gi")
 data += gi_data
-hiddenimports_extra = gi_hidden
+for _t in glob.glob("/usr/lib/x86_64-linux-gnu/girepository-1.0/*.typelib"):
+    data.append((_t, "gi_typelibs"))
 
 a = Analysis(
     [str(root / "linux_main.py")],
@@ -24,16 +28,12 @@ a = Analysis(
         "webview", "webview.platforms.gtk",
         "gi", "gi.repository.Gtk", "gi.repository.WebKit2",
         "psutil", "sqlcipher3", "sqlcipher3.dbapi2",
-    ] + hiddenimports_extra,
+    ] + gi_hidden,
     excludes=["tkinter", "PyQt5", "PyQt6", "PySide6", "PySide2",
               "pythonnet", "clr", "numpy", "matplotlib"],
     noarchive=False,
 )
 pyz = PYZ(a.pure)
-
-import glob as _glob
-for _t in _glob.glob("/usr/lib/x86_64-linux-gnu/girepository-1.0/*.typelib"):
-    data.append((_t, "gi_typelibs"))
 
 exe = EXE(
     pyz,
