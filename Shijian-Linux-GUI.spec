@@ -17,6 +17,13 @@ data = [
 # 系统 gi + typelib（Gtk / WebKit2 都是动态加载，PyInstaller 静态分析看不到）
 gi_data, gi_bins, gi_hidden = collect_all("gi")
 data += gi_data
+
+# collect_all 有时拿不到 _gi 扩展；直接把整个 gi 包当数据带上
+try:
+    import gi as _gi_mod
+    data.append((str(Path(_gi_mod.__file__).parent), "gi"))
+except Exception:
+    pass
 for _t in glob.glob("/usr/lib/x86_64-linux-gnu/girepository-1.0/*.typelib"):
     data.append((_t, "gi_typelibs"))
 
@@ -26,7 +33,7 @@ a = Analysis(
     datas=data,
     hiddenimports=[
         "webview", "webview.platforms.gtk",
-        "gi", "gi.repository.Gtk", "gi.repository.WebKit2",
+        "gi", "gi._gi", "gi.repository", "gi.repository.Gtk", "gi.repository.WebKit2",
         "psutil", "sqlcipher3", "sqlcipher3.dbapi2",
     ] + gi_hidden,
     excludes=["tkinter", "PyQt5", "PyQt6", "PySide6", "PySide2",
