@@ -67,6 +67,25 @@ irm https://raw.githubusercontent.com/shiroko20061214/shijian/main/install.ps1 |
 
 ---
 
+
+## Linux（HTTP API）
+
+Linux 版只做 API：读本机 NTQQ 加密库、建索引、在 127.0.0.1 提供查询与导出。
+不带 GUI，也不带 MCP（MCP 在 Windows 版里）。
+
+`ash
+sudo apt install -y python3-venv gdb
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements-linux.txt
+
+python3 linux_main.py --db ~/.config/QQ/nt_qq_*/nt_db/nt_msg.db \
+    --key '<16位密钥>' --api 8737
+`
+
+取密钥（gdb 断点）、systemd、完整端点示例见 [docs/LINUX.md](docs/LINUX.md)。
+
+---
+
 ## 给 AI：MCP 接入
 
 程序自带 MCP 服务器（stdio），不需要联网、不需要额外服务：

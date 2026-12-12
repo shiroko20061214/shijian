@@ -86,8 +86,8 @@ USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) QQ/9.9"
 # ══════════════════════════════════════════════════════
 
 def prefs_path() -> Path:
-    base = os.environ.get("LOCALAPPDATA") or tempfile.gettempdir()
-    return Path(base) / "Shijian" / "picture_prefs.json"
+    from .appdirs import app_dir
+    return app_dir() / "picture_prefs.json"
 
 
 DEFAULT_PREFS = {
@@ -136,8 +136,8 @@ def save_prefs(patch: dict) -> dict:
 
 def index_cache_path() -> Path:
     """图片索引的磁盘缓存（避免每次启动扫 3.6 万个文件）。"""
-    base = os.environ.get("LOCALAPPDATA") or tempfile.gettempdir()
-    return Path(base) / "Shijian" / "picture_index.json"
+    from .appdirs import app_dir
+    return app_dir() / "picture_index.json"
 
 
 class PictureIndex:
@@ -460,7 +460,7 @@ if __name__ == "__main__":
     except Exception:                                         # noqa: BLE001
         pass
 
-    root = Path(r"%USERPROFILE%\\Documents\Tencent Files\<QQ>\nt_qq")
+    root = Path(r"F:\QQ聊天记录\Tencent Files\2312821679\nt_qq")
     st = describe(root)
     print("索引状态:")
     for k, v in st.items():

@@ -1,0 +1,3 @@
+# Linux 版运行时依赖（HTTP API 模式，无 GUI、无 MCP）
+sqlcipher3-binary>=0.5.3
+psutil>=5.9

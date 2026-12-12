@@ -33,8 +33,8 @@ DEFAULTS = {
 
 
 def app_dir() -> Path:
-    base = os.environ.get("LOCALAPPDATA") or tempfile.gettempdir()
-    return Path(base) / "Shijian"
+    from .appdirs import app_dir as _app_dir
+    return _app_dir()
 
 
 def path() -> Path:

@@ -61,8 +61,8 @@ MAX_BODY = 8 * 1024 * 1024
 
 
 def app_dir() -> Path:
-    base = os.environ.get("LOCALAPPDATA") or tempfile.gettempdir()
-    return Path(base) / "Shijian"
+    from .appdirs import app_dir as _app_dir
+    return _app_dir()
 
 
 def token_path() -> Path:
@@ -103,9 +103,19 @@ class ApiService:
     # ── 惰性拿 Desktop 能力（复用它的索引与协议层）──────────
     def _d(self):
         if self._desktop is None:
+            import sys
             import tempfile as _t
-            from .desktop_app import Desktop
-            self._desktop = Desktop(_t.mkdtemp(prefix="shijian-api-"))
+            linux = (os.environ.get("SHIJIAN_BACKEND") == "linux"
+                     or sys.platform.startswith("linux"))
+            if linux:
+                from .linux_core import LinuxCore
+                home = os.environ.get("SHIJIAN_HOME") or None
+                self._desktop = LinuxCore(
+                    home, os.environ.get("SHIJIAN_DB") or None,
+                    os.environ.get("SHIJIAN_KEY") or "")
+            else:
+                from .desktop_app import Desktop
+                self._desktop = Desktop(_t.mkdtemp(prefix="shijian-api-"))
         return self._desktop
 
     def close(self):
@@ -171,25 +181,35 @@ class ApiService:
 
         ⚠️ QQ 运行时独占 db 文件，此时只能读会话级（走 work 缓存副本）。
         """
-        from . import chats, qqclient
+        from . import chats
 
         p = Path(path)
         if not p.is_file():
             raise ValueError(f"文件不存在: {path}")
 
+        d = self._d()
+
         if not key:
-            try:
-                c = qqclient.QQClient(verbose=False)
-                if c.attach(reset=True).get("ok"):
-                    got = c.db_key(str(p))
-                    c.close()
-                    key = got.get("db_key") or ""
-            except Exception:                                 # noqa: BLE001
-                pass
+            if getattr(d, "platform", "") == "linux":
+                key = d.auto_key(str(p))
+            else:
+                from . import qqclient
+                try:
+                    c = qqclient.QQClient(verbose=False)
+                    if c.attach(reset=True).get("ok"):
+                        got = c.db_key(str(p))
+                        c.close()
+                        key = got.get("db_key") or ""
+                except Exception:                             # noqa: BLE001
+                    pass
         if not key:
             raise ValueError("需要数据库密钥。请传 key，或先启动并登录 QQ。")
 
-        d = self._d()
+        if not conv and getattr(d, "supports_full_db", True) is False:
+            raise ValueError(
+                "Linux 版请传 conv=group:123 或 private:456 打开单个会话"
+                "（整库模式需要 Windows 的共享读句柄）。")
+
         d._selection[str(p)] = p
         d._active = {"path": str(p), "key": key, "work": None}
         d._source, d._source_path = str(p), str(p)
@@ -282,7 +302,7 @@ class ApiService:
                 cursor = None
 
         with d._reader:
-            page = store.page(d._index, filters, cursor)
+            page = store.page(d._index, filters, cursor, limit=applied)
             d._attach_pictures(page["items"], mode)
 
         nxt = page.get("next")
@@ -320,6 +340,23 @@ class ApiService:
         kind, _, peer = conv.partition(":")
         if not peer:
             raise ValueError("conv 格式应为 group:123 或 private:456")
+
+        # ── Linux：没有源库的共享读句柄，直接从索引导出 ──
+        if getattr(d, "platform", "") == "linux":
+            from . import desktop_store as store
+            if fmt not in ("jsonl", "csv", "txt", "html"):
+                raise ValueError("Linux 版导出格式：jsonl / csv / txt / html")
+            if not out:
+                return {"preview": True,
+                        "note": "未指定 out，只返回预览。"}
+            with d._job("正在导出…"):
+                n = store.export_file(d._index, out, fmt, {"conv": conv},
+                                      d._set_status, d._check)
+            return {"out": out, "count": n, "partial": False,
+                    "images": "", "images_effective": False,
+                    "images_source": "linux-index",
+                    "slow_images": False,
+                    "bytes": Path(out).stat().st_size if Path(out).is_file() else 0}
 
         # API 默认不下图：{images:true} 才下。
         # 优先级固定为 请求参数 > 代码默认；设置里的 export_images 只影响 GUI。

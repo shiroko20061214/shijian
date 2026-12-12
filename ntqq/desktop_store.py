@@ -393,27 +393,28 @@ def record(r):
                 msg_id=r["mid"], seq=r["seq"], extra=json.loads(r["extra"]))
 
 
-def page(path, filters, cursor=None, stop=None):
+def page(path, filters, cursor=None, stop=None, limit=None):
     with closing(readonly(path)) as db:
         if stop: _cancellable(db,stop)
         # 检测全文索引是否已就绪（fast 模式可能还在后台建）
         filters = dict(filters or {})
+        size = max(1, min(int(limit or PAGE), PAGE))
         if filters.get("q"):
             try:
                 filters["_fts_ready"] = bool(
-                    db.execute("SELECT 1 FROM ft LIMIT 1").fetchone())
+                    db.execute("SELECT 1 FROM ft_idx LIMIT 1").fetchone())
             except Exception:                             # noqa: BLE001
                 filters["_fts_ready"] = False
-        rows = list(sql_rows(db, filters, cursor, PAGE + 1))
+        rows = list(sql_rows(db, filters, cursor, size + 1))
         total = None
         if not cursor:
             parts, args = query_parts(filters)
             source = "archive_messages" if any("shown_name" in p for p in parts) else "msg"
-            total = db.execute("SELECT count(*) FROM "+source+" m" + (" WHERE " + " AND ".join(parts) if parts else ""), args).fetchone()[0]
-        items=[record(r) for r in rows[:PAGE]]
+            total = db.execute("SELECT count(*) FROM "+source+" m"+(" WHERE "+" AND ".join(parts) if parts else ""), args).fetchone()[0]
+        items=[record(r) for r in rows[:size]]
         return {"items": items,
                 "total": total,
-                "next": [rows[PAGE-1]["ts"], rows[PAGE-1]["id"]] if len(rows) > PAGE else None}
+                "next": [rows[size-1]["ts"], rows[size-1]["id"]] if len(rows) > size else None}
 
 
 def safe_cell(s):

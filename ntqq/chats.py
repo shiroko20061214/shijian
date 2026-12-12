@@ -89,8 +89,8 @@ def copy_slow(src_path: str, dst_path: str, skip: int = HEADER_SIZE,
     should_stop = stop or (lambda: False)
     report = progress or (lambda a, b: None)
 
-    # 打开源文件：尽量宽松共享，不挡 QQ
-    if use_shared:
+    # 打开源文件：Windows 上尽量宽松共享，不挡 QQ；其它平台普通读
+    if use_shared and os.name == "nt":
         stream = _open_shared(src_path)
     else:
         stream = open(src_path, "rb")
