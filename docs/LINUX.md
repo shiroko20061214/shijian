@@ -97,6 +97,23 @@ TOKEN=$(python3 -c "import json,pathlib;print(json.loads(pathlib.Path('~/.config
 curl -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8737/health
 ```
 
+
+## 4.5 桌面界面（与 Windows 同一套 UI）
+
+Linux 也能开窗口，界面就是 
+tqq/ui 那一套，和 Windows 完全一致：
+
+`ash
+sudo apt install -y python3-gi gir1.2-gtk-3.0 \
+    gir1.2-webkit2-4.1 libwebkit2gtk-4.1-0
+pip install pywebview
+
+python3 linux_main.py --ui
+`
+
+它复用同一个 Desktop 类，只是取密钥换成 gdb（见上一节），
+其余交互、搜索、导出、设置都和 Windows 一样。
+
 ## 5. 最小调用链
 
 ```bash
@@ -169,3 +186,16 @@ systemctl --user enable --now shijian
 | `wrapper.node 里没有导出 nt_sqlite3_key_v2` | QQ 版本改了符号，用 `--key` 或 Frida |
 | `数据库磁盘映像已损坏` | 密钥不对，重新取 |
 | `请传 conv` | Linux 版不支持整库，传 `group:123` |
+
+## 9. 在线打包（GitHub Actions）
+
+仓库自带 .github/workflows/build-linux.yml：
+
+| 触发 | 产物 |
+|---|---|
+| push 到 main / 手动运行 | shijian-linux-api.tar.gz（无 GUI，任何发行版可跑） |
+| 同上 | shijian-linux-gui.tar.gz（GTK 版；打包失败时给源码包） |
+| 打 tag（*） | API 包自动挂到 Release |
+
+在 Actions 页面点进某次运行，底部 Artifacts 就能下载，不需要本地 Linux 机器。
+

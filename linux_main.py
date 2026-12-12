@@ -56,6 +56,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="拾笺 Linux 版（HTTP API）")
     ap.add_argument("--api", nargs="?", const=8737, type=int,
                     help="启动 HTTP API（默认端口 8737）")
+    ap.add_argument("--ui", action="store_true",
+                    help="启动桌面界面（GTK / WebKit2）")
     ap.add_argument("--db", default="", help="nt_msg.db 路径")
     ap.add_argument("--key", default="", help="数据库密钥（16 字节）")
     ap.add_argument("--home", default="", help="数据目录（默认 ~/.cache/shijian）")
@@ -91,6 +93,13 @@ def main() -> int:
         print(json.dumps({"ok": False, "error": r.get("error"),
                           "hint": r.get("hint")}, ensure_ascii=False))
         return 2
+
+    if a.ui:
+        if a.home:
+            os.environ["SHIJIAN_HOME"] = a.home
+        from ntqq.desktop_app import run
+        run()
+        return 0
 
     if a.api:
         if a.home:

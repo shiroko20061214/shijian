@@ -1,0 +1,104 @@
+name: build-linux
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  api:
+    name: API 版（无 GUI）
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安装依赖
+        run: |
+          python -m pip install -U pip wheel
+          pip install -r requirements-linux.txt pyinstaller
+
+      - name: 自检
+        run: python linux_main.py --self-test
+
+      - name: 打包
+        run: |
+          pyinstaller --noconfirm --clean --distpath dist-linux \
+            --workpath build-linux Shijian-Linux.spec
+          chmod +x dist-linux/shijian-linux
+          dist-linux/shijian-linux --self-test
+          tar -czf shijian-linux-api.tar.gz -C dist-linux shijian-linux
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shijian-linux-api
+          path: shijian-linux-api.tar.gz
+
+  gui:
+    name: GUI 版（GTK/WebKit2）
+    runs-on: ubuntu-22.04
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安装系统 WebKit
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-gi gir1.2-gtk-3.0 \
+            gir1.2-webkit2-4.0 libwebkit2gtk-4.0-37 || \
+          sudo apt-get install -y python3-gi gir1.2-gtk-3.0 \
+            gir1.2-webkit2-4.1 libwebkit2gtk-4.1-0
+
+      - name: 安装 Python 依赖
+        run: |
+          python -m venv --system-site-packages .venv
+          . .venv/bin/activate
+          pip install -U pip wheel
+          pip install -r requirements-linux.txt pywebview pyinstaller
+
+      - name: 打包 GUI
+        id: gui
+        run: |
+          . .venv/bin/activate
+          pyinstaller --noconfirm --clean --distpath dist-gui \
+            --workpath build-gui Shijian-Linux-GUI.spec
+          chmod +x dist-gui/shijian-linux-gui
+          tar -czf shijian-linux-gui.tar.gz -C dist-gui shijian-linux-gui
+
+      - name: 兜底源码包（GUI 打包失败时）
+        if: steps.gui.outcome == 'failure'
+        run: |
+          tar -czf shijian-linux-gui-src.tar.gz \
+            linux_main.py ntqq requirements-linux.txt docs/LINUX.md \
+            README.md LICENSE Shijian-Linux-GUI.spec
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shijian-linux-gui
+          path: |
+            shijian-linux-gui.tar.gz
+            shijian-linux-gui-src.tar.gz
+          if-no-files-found: warn
+
+  release:
+    name: 附加到 Release
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [api]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: shijian-linux-api
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: shijian-linux-api.tar.gz

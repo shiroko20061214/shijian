@@ -70,8 +70,8 @@ irm https://raw.githubusercontent.com/shiroko20061214/shijian/main/install.ps1 |
 
 ## Linux（HTTP API）
 
-Linux 版只做 API：读本机 NTQQ 加密库、建索引、在 127.0.0.1 提供查询与导出。
-不带 GUI，也不带 MCP（MCP 在 Windows 版里）。
+Linux 版有窗口和纯 API 两种形态：窗口复用同一套界面，API 只监听 127.0.0.1。
+MCP 仍然只在 Windows 版里。
 
 `ash
 sudo apt install -y python3-venv gdb
@@ -80,9 +80,13 @@ pip install -r requirements-linux.txt
 
 python3 linux_main.py --db ~/.config/QQ/nt_qq_*/nt_db/nt_msg.db \
     --key '<16位密钥>' --api 8737
+
+# 或者开窗口（需要 GTK/WebKit2）
+python3 linux_main.py --ui
 `
 
 取密钥（gdb 断点）、systemd、完整端点示例见 [docs/LINUX.md](docs/LINUX.md)。
+GitHub Actions 会在 push/打 tag 时自动构建 Linux 包，见 .github/workflows/build-linux.yml。
 
 ---
 

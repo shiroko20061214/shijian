@@ -714,6 +714,15 @@ class Desktop(RuntimeSettings):
     # ── 直连模式：自写加载器 + 管道 ──
     def qq_status(self):
         """直连模式状态：native 文件、QQ 进程、是否已连接。"""
+        if os.name != "nt":
+            from . import linux_key
+            pids = [p["pid"] for p in linux_key.qq_processes()]
+            active = self._active or {}
+            return {"engine": "linux", "protocols": 0, "qq_pids": pids,
+                    "attached": bool(active.get("key")),
+                    "account": "", "native": {
+                        "found": bool(linux_key.find_wrapper()),
+                        "source": "system"}}
         from . import qqclient, qqhook
         info = qqclient.describe()
         try:
@@ -732,6 +741,15 @@ class Desktop(RuntimeSettings):
 
         连接 QQ 并直连管道取密钥（唯一路径）。
         """
+        if os.name != "nt":
+            from . import linux_key
+            with self._job("正在读取 QQ 密钥…"):
+                r = linux_key.capture(str((self._active or {}).get("path") or ""))
+                if r.get("ok"):
+                    self._active["key"] = r["key"]
+                    return {"ok": True, "engine": "linux", "account": ""}
+                return {"ok": False, "error": r.get("error") or "取密钥失败"}
+
         from . import qqclient
 
         with self._job("正在连接 QQ…"):
@@ -744,6 +762,14 @@ class Desktop(RuntimeSettings):
 
     def qq_key(self, db_path):
         """直连取数据库密钥（OIDB 3294/2），约 0.1 秒。"""
+        if os.name != "nt":
+            from . import linux_key
+            with self._job("正在读取 QQ 密钥…"):
+                r = linux_key.capture(str(db_path))
+                if not r.get("ok"):
+                    raise ValueError(r.get("error") or "取密钥失败")
+                return {"key": r["key"], "account": "", "db_salt": ""}
+
         from . import qqclient
 
         with self._job("正在向 QQ 请求数据库密钥…"):
@@ -867,6 +893,12 @@ class Desktop(RuntimeSettings):
         return self.detect()
 
     def launch_qq(self):
+        if os.name != "nt":
+            exe = win.qq_path()
+            if not exe:
+                raise ValueError("找不到 QQ，请先手动启动并登录。")
+            subprocess.Popen([exe], cwd=str(Path(exe).parent))
+            return True
         exe = win.qq_path()
         if not exe:
             sel = self._window.create_file_dialog(webview.FileDialog.OPEN, file_types=("QQ 客户端 (*.exe)",))
@@ -1265,42 +1297,49 @@ class Desktop(RuntimeSettings):
                 # 每次重新建立连接，避免复用上一步留下的死连接
                 direct = None
                 direct_err = ""
-                try:
-                    from . import qqclient
-                    # 丢弃旧客户端，强制新建（管道只能连一次）
-                    with self._qq_lock:
-                        if self._qq is not None:
-                            try:
-                                self._qq.close()
-                            except Exception:                 # noqa: BLE001
-                                pass
-                            self._qq = None
-                        self._qq = qqclient.QQClient(verbose=False)
+                if os.name != "nt":
+                    from . import linux_key
+                    self._set_status("正在从 QQ 进程读取密钥…")
+                    r = linux_key.capture(str(path))
+                    direct = r.get("key") if r.get("ok") else None
+                    direct_err = "" if direct else (r.get("error") or "取密钥失败")
+                else:
+                    try:
+                        from . import qqclient
+                        # 丢弃旧客户端，强制新建（管道只能连一次）
+                        with self._qq_lock:
+                            if self._qq is not None:
+                                try:
+                                    self._qq.close()
+                                except Exception:                 # noqa: BLE001
+                                    pass
+                                self._qq = None
+                            self._qq = qqclient.QQClient(verbose=False)
 
-                        self._set_status("正在连接 QQ…")
-                        a = self._qq.attach(reset=True)
-                    if not a.get("ok"):
-                        direct_err = str(a.get("error") or "附加失败")
-                        _keylog(f"attach 失败: {direct_err}  "
-                                f"inject={a.get('inject', {}).get('error')}  "
-                                f"connect={a.get('connect', {}).get('error')}")
-                    else:
-                        self._set_status("正在向 QQ 请求数据库密钥…")
-                        kr = self._qq.db_key(str(path))
-                        if kr.get("ok") and kr.get("db_key"):
-                            direct = kr["db_key"]
-                            self._set_status(
-                                f"已从 QQ {self._qq.account_uin} 取得密钥")
+                            self._set_status("正在连接 QQ…")
+                            a = self._qq.attach(reset=True)
+                        if not a.get("ok"):
+                            direct_err = str(a.get("error") or "附加失败")
+                            _keylog(f"attach 失败: {direct_err}  "
+                                    f"inject={a.get('inject', {}).get('error')}  "
+                                    f"connect={a.get('connect', {}).get('error')}")
                         else:
-                            direct_err = (f"请求失败 err={kr.get('error_code')} "
-                                          f"{kr.get('error') or ''}")
-                            _keylog(f"db_key 失败: {direct_err}")
-                except Exception as exc:                      # noqa: BLE001
-                    direct = None
-                    direct_err = f"{type(exc).__name__}: {exc}"
-                    _keylog(f"直连异常: {direct_err}")
-                    import traceback
-                    _keylog(traceback.format_exc()[-800:])
+                            self._set_status("正在向 QQ 请求数据库密钥…")
+                            kr = self._qq.db_key(str(path))
+                            if kr.get("ok") and kr.get("db_key"):
+                                direct = kr["db_key"]
+                                self._set_status(
+                                    f"已从 QQ {self._qq.account_uin} 取得密钥")
+                            else:
+                                direct_err = (f"请求失败 err={kr.get('error_code')} "
+                                              f"{kr.get('error') or ''}")
+                                _keylog(f"db_key 失败: {direct_err}")
+                    except Exception as exc:                      # noqa: BLE001
+                        direct = None
+                        direct_err = f"{type(exc).__name__}: {exc}"
+                        _keylog(f"直连异常: {direct_err}")
+                        import traceback
+                        _keylog(traceback.format_exc()[-800:])
 
                 _keylog(f"直连结果 direct={bool(direct)} err={direct_err}")
 
@@ -1312,7 +1351,7 @@ class Desktop(RuntimeSettings):
                                    "请确认：\n"
                                    "· QQ 已启动并登录\n"
                                    "· 本程序与 QQ 权限一致（不需要管理员）\n"
-                                   f"· 详细日志见 %TEMP%\\shijian_key.log"),
+                                   "· 详细日志见系统临时目录下的 shijian_key.log"),
                         "account": state["account"],
                         "accounts": self.accounts(),
                     }
@@ -1709,8 +1748,11 @@ def run():
         return
     with tempfile.TemporaryDirectory(prefix="Shijian-") as tmp:
         api = Desktop(tmp)
-        webview.settings["ALLOW_FILE_URLS"] = False
-        webview.settings["ALLOW_DOWNLOADS"] = False
+        try:
+            webview.settings["ALLOW_FILE_URLS"] = False
+            webview.settings["ALLOW_DOWNLOADS"] = False
+        except Exception:                                     # noqa: BLE001
+            pass
         markup = interface()
         initial_uri = "data:text/html;charset=utf-8;base64," + base64.b64encode(markup.encode("utf-8")).decode("ascii")
         title = "拾笺 · QQ 聊天记录" + ("（管理员）" if win.is_admin() else "")
@@ -1725,6 +1767,8 @@ def run():
         except Exception:                                     # noqa: BLE001
             pass
         def restrict_navigation():
+            if os.name != "nt":
+                return
             view = window.native.webview
             view.AllowExternalDrop = False
             def local_only(sender, event):
@@ -1734,7 +1778,14 @@ def run():
         window.events.before_show += restrict_navigation
         window.events.closing += lambda: api.cancel()
         try:
-            webview.start(gui="edgechromium", private_mode=True, storage_path=str(Path(tmp)/"webview"), icon=str(UI/"app.ico"))
+            kwargs = dict(gui=("edgechromium" if os.name == "nt" else "gtk"),
+                          private_mode=True,
+                          storage_path=str(Path(tmp) / "webview"))
+            if os.name == "nt":
+                kwargs["icon"] = str(UI / "app.ico")
+            try:
+                webview.start(**kwargs)
+            except TypeError:
+                webview.start(gui=kwargs["gui"])
         finally:
             api._shutdown()
-
