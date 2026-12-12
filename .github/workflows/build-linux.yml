@@ -27,6 +27,15 @@ jobs:
       - name: 自检
         run: python linux_main.py --self-test
 
+
+      - name: 打包
+        run: |
+          pyinstaller --noconfirm --clean --distpath dist-linux \
+            --workpath build-linux Shijian-Linux.spec
+          chmod +x dist-linux/shijian-linux
+          dist-linux/shijian-linux --self-test
+          tar -czf shijian-linux-api.tar.gz -C dist-linux shijian-linux
+
       - name: API 冒烟
         run: |
           ./dist-linux/shijian-linux --api 8799 &
@@ -39,14 +48,6 @@ jobs:
           cat health.json || true
           kill $pid || true
           test "$ok" = "1"
-
-      - name: 打包
-        run: |
-          pyinstaller --noconfirm --clean --distpath dist-linux \
-            --workpath build-linux Shijian-Linux.spec
-          chmod +x dist-linux/shijian-linux
-          dist-linux/shijian-linux --self-test
-          tar -czf shijian-linux-api.tar.gz -C dist-linux shijian-linux
 
       - uses: actions/upload-artifact@v4
         with:
