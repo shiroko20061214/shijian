@@ -188,6 +188,13 @@ def alert(text, flags=0x10):
 
 def ensure_runtime():
     if not IS_WIN:
+        if not webview_installed():
+            alert("缺少 GTK WebKit2 界面库。\n\n"
+                  "Debian/Ubuntu:\n"
+                  "  sudo apt install python3-gi gir1.2-gtk-3.0 "
+                  "gir1.2-webkit2-4.1 libwebkit2gtk-4.1-0\n\n"
+                  "或者用纯 API 模式：python3 linux_main.py --api 8737")
+            return False
         return True
 
     if webview_installed():
