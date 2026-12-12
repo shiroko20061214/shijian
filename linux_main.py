@@ -29,6 +29,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
+if getattr(sys, "frozen", False):
+    _base = Path(getattr(sys, "_MEIPASS", ROOT))
+    _tp = _base / "gi_typelibs"
+    if _tp.is_dir():
+        os.environ["GI_TYPELIB_PATH"] = str(_tp)
+    if Path("/usr/share/glib-2.0/schemas").is_dir():
+        os.environ.setdefault("GSETTINGS_SCHEMA_DIR", "/usr/share/glib-2.0/schemas")
+
 
 def _self_test() -> int:
     from ntqq.desktop_store import build_index, page
