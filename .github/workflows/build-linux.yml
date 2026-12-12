@@ -27,6 +27,19 @@ jobs:
       - name: 自检
         run: python linux_main.py --self-test
 
+      - name: API 冒烟
+        run: |
+          ./dist-linux/shijian-linux --api 8799 &
+          pid=$!
+          ok=0
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:8799/health > health.json; then ok=1; break; fi
+            sleep 0.25
+          done
+          cat health.json || true
+          kill $pid || true
+          test "$ok" = "1"
+
       - name: 打包
         run: |
           pyinstaller --noconfirm --clean --distpath dist-linux \
@@ -73,6 +86,21 @@ jobs:
             --workpath build-gui Shijian-Linux-GUI.spec
           chmod +x dist-gui/shijian-linux-gui
           tar -czf shijian-linux-gui.tar.gz -C dist-gui shijian-linux-gui
+
+      - name: GUI 冒烟（Xvfb）
+        run: |
+          sudo apt-get install -y xvfb
+          set +e
+          timeout 10s xvfb-run -a ./dist-gui/shijian-linux-gui --ui > gui.log 2>&1
+          code=$?
+          set -e
+          cat gui.log
+          echo "exit=$code"
+          if grep -qiE "Traceback|ModuleNotFoundError|ImportError" gui.log; then
+            echo "GUI 启动失败"
+            exit 1
+          fi
+          test "$code" = "124"
 
       - name: 兜底源码包（GUI 打包失败时）
         if: steps.gui.outcome == 'failure'
