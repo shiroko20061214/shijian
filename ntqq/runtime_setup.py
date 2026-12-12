@@ -134,7 +134,11 @@ def install_package(package, folder, fetch, progress, check):
 
 class RuntimeManager:
     def __init__(self, root=None, fetch=urllib.request.urlopen):
-        self.root = Path(root) if root else Path(os.environ["LOCALAPPDATA"])/"Shijian"/"Runtimes"
+        if root:
+            self.root = Path(root)
+        else:
+            from .appdirs import app_dir
+            self.root = app_dir() / "Runtimes"
         self._fetch = fetch
         self._lock = threading.RLock()
         self._thread = None
