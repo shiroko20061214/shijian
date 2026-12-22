@@ -390,3 +390,74 @@ if(elevateBtn)elevateBtn.onclick=async()=>{
     throw Error((r&&r.error)||'提权失败');
   }catch(e){error(e);}
 };
+
+/* ── macOS 应用内更新 ────────────────────────────── */
+let _updateOffer=null;
+const updateCheckBtn=$('updateCheckBtn');
+const updateApplyBtn=$('updateApplyBtn');
+if(updateCheckBtn){
+  updateCheckBtn.onclick=async()=>{
+    const stat=$('updateStat'), notes=$('updateNotes');
+    _updateOffer=null;
+    if(updateApplyBtn)updateApplyBtn.disabled=true;
+    updateCheckBtn.disabled=true;
+    if(stat)stat.textContent='正在检查最新版本…';
+    if(notes){notes.hidden=true;notes.textContent='';}
+    try{
+      const r=await rawApi().update_check('');
+      if(!r)throw Error('未返回检查结果');
+      if(r.notes&&notes){notes.textContent=r.notes;notes.hidden=false;}
+      if(!r.has_update){
+        if(stat)stat.textContent='当前已是最新版本（'+r.current+' · '+r.arch+'）。';
+        return;
+      }
+      if(r.incompatible_reason){
+        if(stat)stat.textContent='发现新版本 '+r.latest+'，但无法自动安装：'+r.incompatible_reason;
+        return;
+      }
+      if(!r.can_self_replace){
+        if(stat)stat.textContent='发现新版本 '+r.latest+'（当前为源码运行模式，请前往 Release 页面手动更新）。';
+        return;
+      }
+      _updateOffer={
+        repo:r.repo||'',
+        tag:r.latest||'',
+        dmg_name:r.dmg_name||'',
+        sha256:r.expected_sha256||'',
+      };
+      if(stat)stat.textContent='发现新版本 '+r.latest+'（当前 '+r.current+' · '+r.arch+' · '+r.dmg_name+'），SHA-256 已就绪。';
+      if(updateApplyBtn)updateApplyBtn.disabled=false;
+    }catch(e){
+      if(stat)stat.textContent='检查更新失败：'+(e.message||e);
+    }finally{
+      updateCheckBtn.disabled=false;
+    }
+  };
+}
+if(updateApplyBtn){
+  updateApplyBtn.onclick=async()=>{
+    if(!_updateOffer)return;
+    const stat=$('updateStat');
+    updateApplyBtn.disabled=true;
+    if(updateCheckBtn)updateCheckBtn.disabled=true;
+    if(stat)stat.textContent='正在下载、校验 SHA-256 与代码签名…';
+    try{
+      const r=await rawApi().update_apply(
+        _updateOffer.repo,
+        _updateOffer.tag,
+        _updateOffer.dmg_name,
+        _updateOffer.sha256
+      );
+      if(stat)stat.textContent=(r&&r.message)||'更新准备完成。';
+      if(r&&r.mode==='restarting'){
+        modal('正在更新','<p>'+esc(r.message||'正在安装更新并重启…')+'</p>');
+      }
+    }catch(e){
+      _updateOffer=null;
+      if(stat)stat.textContent='更新已中止：'+(e.message||e);
+      error(e);
+    }finally{
+      if(updateCheckBtn)updateCheckBtn.disabled=false;
+    }
+  };
+}

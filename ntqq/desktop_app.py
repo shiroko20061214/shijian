@@ -333,6 +333,38 @@ class Desktop(RuntimeSettings):
             "mcp_args": args,
         }
 
+    # ── 应用内更新（仅 macOS）────────────────────────
+    def update_check(self, repo: str = ""):
+        from . import updater
+        return updater.check_update(repo or "")
+
+    def update_apply(self, repo: str = "", expected_tag: str = "",
+                     expected_dmg_name: str = "", expected_sha256: str = ""):
+        from . import updater
+        def _prog(p):
+            self._set_status(p.get("text") or "正在下载更新…")
+        r = updater.apply_update(
+            repo=repo or "",
+            expected_tag=expected_tag or "",
+            expected_dmg_name=expected_dmg_name or "",
+            expected_sha256=expected_sha256 or "",
+            progress=_prog,
+        )
+        if r.get("mode") == "restarting":
+            def _quit_soon():
+                time.sleep(0.8)
+                try:
+                    self._shutdown()
+                finally:
+                    w = self._window
+                    if w is not None:
+                        try:
+                            w.destroy()
+                        except Exception:                     # noqa: BLE001
+                            pass
+            threading.Thread(target=_quit_soon, name="update-quit", daemon=True).start()
+        return r
+
     # ── 权限 ────────────────────────────────────────
     def elevated(self):
         return bool(win.is_admin())

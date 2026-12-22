@@ -47,6 +47,10 @@
 <div class="modalbuttons"><button id="apiHandoff" class="primary"><i data-i="clipboard"></i>复制给 AI 的提示词</button><button id="apiMcp" class="soft">MCP 配置</button><button id="apiCopy" class="soft">复制 API 信息</button></div>
 <p class="muted">点「复制给 AI 的提示词」会：开启 HTTP API → 生成一段短提示词 → 复制到剪贴板。粘给任意 AI 即可让它自己读文档、调接口。MCP 走 stdio，AI 客户端配置好后按需拉起，常驻不占端口。<br>读写设置走 <code>/settings</code>，执行任意操作走 <code>/action</code>，看进度走 <code>/job</code>。</p>
 </div>
+<div id="updateSection" data-platform="darwin" class="settings-body"><div class="settings-intro"><h2>应用更新</h2><p>从 GitHub Releases 检查官方 macOS 发行版。仅在唯一匹配当前 CPU 架构、通过 SHA-256 校验与代码签名校验时允许自动安装，失败自动回滚旧版。</p></div>
+<div class="runbox"><p id="updateStat" class="muted" role="status">点下方按钮检查最新版本。</p>
+<div class="modalbuttons"><button id="updateCheckBtn" class="soft"><i data-i="arrow-clockwise"></i>检查更新</button><button id="updateApplyBtn" class="primary" disabled>下载并安装更新</button></div></div>
+<pre id="updateNotes" class="muted" hidden style="max-height:180px;overflow:auto;white-space:pre-wrap"></pre></div>
 </section></main></div>
 <dialog id="modal" aria-labelledby="modalTitle"><div class="modalhead"><h2 id="modalTitle"></h2><button class="iconbtn" id="closeModal" aria-label="关闭"><i data-i="x-lg"></i></button></div><div id="modalBody"></div></dialog>
 <div id="busy" hidden role="status"><div class="busycard"><div class="ring" id="busyRing"><svg viewBox="0 0 80 80" aria-hidden="true"><circle class="ringbg" cx="40" cy="40" r="34"></circle><circle class="ringfg" id="ringFg" cx="40" cy="40" r="34"></circle></svg><span id="ringPct">0%</span></div><h2 id="busyText">正在读取…</h2><div class="jobbar" aria-hidden="true"><div class="jobbar-fill" id="jobFill"></div></div><p id="jobNote" class="jobnote"></p><button id="cancel" class="soft">取消操作</button></div></div><div id="toast" role="status" hidden></div>

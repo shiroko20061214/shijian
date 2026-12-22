@@ -49,6 +49,7 @@ a = Analysis(
         "ntqq.keychain",
         "ntqq.keyscan",
         "ntqq.localprofile",
+        "ntqq.updater",
         "Crypto",
         "Crypto.Cipher.AES",
         "zstandard",
