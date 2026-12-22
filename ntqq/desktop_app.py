@@ -1850,12 +1850,12 @@ class Desktop(RuntimeSettings):
             files.extend(p for p in sorted(notices.rglob("*")) if p.is_file())
         text = "\n\n".join(p.name + "\n" + p.read_text("utf-8", errors="replace")
                            for p in files)
-        # 本程序自己的许可协议（GPL-3.0）
+        # 本程序自己的许可协议（MITNC-1.0）
         for root in (Path(getattr(sys, "_MEIPASS", UI)), UI.parent.parent):
             lic = root / "LICENSE"
             if lic.is_file():
                 body = lic.read_text("utf-8", errors="replace")
-                return ("拾笺 · GPL-3.0\n" + body + "\n\n" + text)
+                return ("拾笺 · MITNC-1.0\n" + body + "\n\n" + text)
         return text
 
 

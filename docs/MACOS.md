@@ -1,6 +1,6 @@
 # 拾笺 · Shijian macOS 使用指南
 
-> macOS 平台适配、`.app`/`.dmg` 打包与 AI MCP 增强工具由 **一千只纸鹤** 基于原项目开发，遵循原项目 [GPL-3.0](../LICENSE) 开源许可。
+> macOS 平台适配、`.app`/`.dmg` 打包与 AI MCP 增强工具由 **一千只纸鹤** 基于原项目开发，遵循原项目 [MITNC-1.0](../LICENSE)（MIT + NO CLAUDE）许可。
 
 本分支（`feat/macos`）在保持 Windows 兼容性的前提下，完成了 macOS（Apple Silicon / Intel）桌面端、本地密钥缓存、MCP 与 HTTP API 的全链路适配。
 

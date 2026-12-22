@@ -5,7 +5,7 @@
   "description": "读取本机 QQ 与微信 4.x 聊天档案，提供搜索、会话导出、HTTP API 与 MCP 接入。",
   "homepage": "https://github.com/shiroko20061214/shijian",
   "repository": "https://github.com/shiroko20061214/shijian",
-  "license": "GPL-3.0",
+  "license": "LicenseRef-MITNC-1.0",
   "platforms": ["windows-x64"],
   "transport": {
     "type": "stdio",

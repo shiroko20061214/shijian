@@ -1,6 +1,6 @@
 # 拾笺 · Shijian
 
-[![License: GPL-3.0](docs/badges/license-gpl-3.0.svg)](LICENSE) ![Anthropic: NO CLAUDE](docs/badges/no-claude.svg)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE) ![Anthropic: NO CLAUDE](docs/badges/no-claude.svg)
 
 在 Windows 上浏览、搜索和导出 QQ 与微信聊天记录。支持 MCP 和 HTTP API，让 AI 客户端也能读取、检索聊天档案。
 
@@ -24,7 +24,7 @@ QQ 和微信共用一个程序。下载后双击运行，启动需管理员权�
 
 - [MCP 配置](mcp/README.md) · [HTTP API 与工具说明](docs/AI_API.md) · [从源码构建](build-desktop.ps1)
 - 聊天档案在本机读取、检索和导出。头像与图片可按需联网获取。
-- 源码采用 [GPL-3.0](LICENSE) 许可，欢迎公开审计。
+- 源码采用 [MITNC-1.0](LICENSE)（MIT + NO CLAUDE）许可，欢迎公开审计。协议原文：[the-shop/mitnc](https://github.com/the-shop/mitnc)。
 - **禁止 Anthropic 旗下所有模型（包括 Claude 系列）以任何形式参考、借鉴或使用本项目的代码、文档及其他内容。**
 
 ## macOS 支持
