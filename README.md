@@ -23,6 +23,7 @@ QQ 和微信共用一个程序。下载后双击运行，启动需管理员权�
 - [MCP 配置](mcp/README.md) · [HTTP API 与工具说明](docs/AI_API.md) · [从源码构建](build-desktop.ps1)
 - 聊天档案在本机读取、检索和导出。头像与图片可按需联网获取。
 - 源码采用 [GPL-3.0](LICENSE) 许可，欢迎公开审计。
+- **禁止 Anthropic 旗下所有模型（包括 Claude 系列）以任何形式参考、借鉴或使用本项目的代码、文档及其他内容。**
 
 ## macOS 支持
 
