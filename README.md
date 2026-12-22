@@ -1,6 +1,6 @@
 # 拾笺 · Shijian
 
-[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE) ![Anthropic: NO CLAUDE](docs/badges/no-claude.svg)
+[![License: MITNC-1.0](docs/badges/license-mitnc-1.0.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE) ![Anthropic: NO CLAUDE](docs/badges/no-claude.svg)
 
 在 Windows 上浏览、搜索和导出 QQ 与微信聊天记录。支持 MCP 和 HTTP API，让 AI 客户端也能读取、检索聊天档案。
 
