@@ -67,17 +67,18 @@ TOOLS = [
         "name": "shijian_open",
         "description": (
             "打开 QQ 消息库并建立索引。"
-            "传 conv 只索引一个会话（如 group:515222779，约 25 秒）；"
-            "不传 conv 索引整库（15 万条约 60 秒，需要 QQ 关闭）。"
-            "密钥可省略，程序会自动向已登录的 QQ 请求。"),
+            "path 可省略：省略时优先秒开已缓存的 QQ 索引，否则自动选择本机主账号库。"
+            "传 conv 只索引一个会话（如 group:515222779）；"
+            "mode 可选 auto（默认，优先复用缓存）/ cached（仅用缓存）/ full（强制重建）。"),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "path": dict(_S, description="nt_msg.db 的完整路径"),
+                "path": dict(_S, description="可选，nt_msg.db 的完整路径；省略则自动恢复缓存或选主库"),
                 "conv": dict(_S, description="可选，如 group:123 或 private:456"),
                 "key": dict(_S, description="可选，数据库密钥；省略则自动获取"),
+                "mode": {"type": "string", "enum": ["auto", "cached", "full"],
+                         "description": "可选：auto（默认，优先复用缓存）/ cached / full（强制重建）"},
             },
-            "required": ["path"],
             "additionalProperties": False,
         },
     },
@@ -159,12 +160,14 @@ TOOLS = [
     {
         "name": "shijian_wechat_open",
         "description": (
-            "读取微信 4.x：扫描 Config.Cipher 密钥、解密数据库、建立索引。"
-            "需要微信已登录并以管理员权限运行；首次约 3~10 秒。"),
+            "读取微信 4.x。默认 mode='auto'：已有本地索引时直接秒开并增量同步 WAL 新消息；"
+            "无索引或 mode='full' 时执行全量解密建索引。"),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "db_dir": dict(_S, description="可选，db_storage 路径；省略用第一个账号"),
+                "db_dir": dict(_S, description="可选，db_storage 路径；省略用上次或第一个账号"),
+                "mode": {"type": "string", "enum": ["auto", "incremental", "full"],
+                         "description": "可选：auto（默认，秒开+增量）/ incremental（仅增量）/ full（强制全量重建）"},
             },
             "additionalProperties": False,
         },
@@ -453,8 +456,33 @@ class McpServer:
                 pass
             self._svc = None
 
+    def _mcp_perm(self, key: str, default: bool = True) -> bool:
+        try:
+            from . import appsettings
+            prefs = appsettings.get("mcp") or {}
+            return bool(prefs.get(key, default))
+        except Exception:                                     # noqa: BLE001
+            return default
+
     def _try_wx_sync(self) -> str:
-        """通过 ApiService 正式方法触发微信增量刷新；失败时返回明确提示，不静默吞错。"""
+        """
+        若设置允许 MCP 自动读取微信，则优先 resume 已有索引并触发增量刷新；
+        失败时返回明确提示，不静默吞错。
+        """
+        if not self._mcp_perm("allow_auto_wechat", True):
+            return ""
+        resume_fn = getattr(self.svc, "wx_resume", None)
+        if callable(resume_fn):
+            try:
+                r = resume_fn("", True)
+                if isinstance(r, dict):
+                    sync_r = r.get("sync")
+                    if isinstance(sync_r, dict) and sync_r.get("error"):
+                        return f"[提示] 微信增量刷新失败：{sync_r['error']}（以下为已有索引结果）"
+                    if r.get("resumed"):
+                        return ""
+            except Exception as exc:                          # noqa: BLE001
+                return f"[提示] 微信增量刷新失败：{exc}（以下为已有索引结果）"
         fn = getattr(self.svc, "wx_sync", None)
         if not callable(fn):
             return ""
@@ -465,6 +493,17 @@ class McpServer:
             return ""
         except Exception as exc:                              # noqa: BLE001
             return f"[提示] 微信增量刷新失败：{exc}（以下为已有索引结果）"
+
+    def _ensure_qq_ready(self) -> None:
+        """若设置允许 MCP 自动读取 QQ 且尚未打开，则尝试秒开已持久化的 QQ 索引。"""
+        if not self._mcp_perm("allow_auto_qq", True):
+            return
+        fn = getattr(self.svc, "qq_resume", None)
+        if callable(fn) and not getattr(self.svc, "_opened", None):
+            try:
+                fn()
+            except Exception:                                 # noqa: BLE001
+                pass
 
     def _qq_index(self):
         from pathlib import Path
@@ -515,14 +554,16 @@ class McpServer:
 
             if name == "shijian_open":
                 r = self.svc.open(a.get("path", ""), a.get("key", ""),
-                                  a.get("conv", ""))
+                                  a.get("conv", ""), a.get("mode", "auto"))
+                tag = "（已复用本地缓存索引）" if r.get("resumed") else ""
                 if r.get("conv"):
-                    return (f"已打开会话 {r['conv']}\n"
+                    return (f"已打开会话 {r['conv']}{tag}\n"
                             f"消息 {r['messages']:,} 条")
-                return (f"已打开 {r['opened']}\n"
+                return (f"已打开 {r['opened']}{tag}\n"
                         f"消息 {r['messages']:,} 条 · 会话 {r['chats']} 个")
 
             if name == "shijian_chats":
+                self._ensure_qq_ready()
                 r = self.svc.chats()
                 lines = [f"共 {r['messages']:,} 条消息，{len(r['chats'])} 个会话："]
                 for c in r["chats"][:80]:
@@ -537,6 +578,7 @@ class McpServer:
                 return "\n".join(lines)
 
             if name == "shijian_search":
+                self._ensure_qq_ready()
                 limit = min(int(a.get("limit") or 50), 500)
                 r = self.svc.messages(limit=limit, **{
                     k: a[k] for k in ("q", "conv", "sender", "type", "role",
@@ -558,6 +600,7 @@ class McpServer:
                 return "\n".join(lines)
 
             if name == "shijian_messages":
+                self._ensure_qq_ready()
                 r = self.svc.messages(
                     conv=a.get("conv", ""),
                     limit=int(a.get("limit") or 50),
@@ -616,11 +659,14 @@ class McpServer:
                 return "\n".join(lines)
 
             if name == "shijian_wechat_open":
-                r = self.svc.wx_open(a.get("db_dir", ""))
-                return (f"已读取微信 {r.get('account')}："
+                r = self.svc.wx_open(a.get("db_dir", ""), a.get("mode", "auto"))
+                mode_tag = "（秒开缓存 + 增量同步）" if r.get("resumed") else "（全量重建）"
+                extra = ""
+                if isinstance(r.get("sync"), dict) and r["sync"].get("added"):
+                    extra = f" · 本次新增 {r['sync']['added']} 条"
+                return (f"已读取微信 {r.get('account')}{mode_tag}："
                         f"{r.get('messages', 0):,} 条消息 · "
-                        f"{r.get('chats', 0)} 个会话 · "
-                        f"{r.get('contacts', 0):,} 个联系人")
+                        f"{r.get('chats', 0)} 个会话" + extra)
 
             if name == "shijian_current_time":
                 from . import ai_tools
@@ -708,6 +754,8 @@ class McpServer:
                 return "\n".join(lines)
 
             if name == "shijian_find_chat":
+                self._try_wx_sync()
+                self._ensure_qq_ready()
                 from . import ai_tools
                 wx_idx = self._wx_index()
                 qq_idx = self._qq_index()
@@ -730,6 +778,10 @@ class McpServer:
             if name == "shijian_context":
                 from . import ai_tools
                 plat = a.get("platform", "wechat")
+                if plat == "wechat":
+                    self._try_wx_sync()
+                else:
+                    self._ensure_qq_ready()
                 idx = self._wx_index() if plat == "wechat" else self._qq_index()
                 if not idx or not idx.is_file():
                     return (f"尚未打开 {plat} 索引，请先调用 "
@@ -751,6 +803,8 @@ class McpServer:
             if name == "shijian_recent":
                 plat = a.get("platform") or "all"
                 sync_warn = self._try_wx_sync() if plat in ("all", "wechat") else ""
+                if plat in ("all", "qq"):
+                    self._ensure_qq_ready()
                 from . import ai_tools
                 wx_idx = self._wx_index()
                 qq_idx = self._qq_index()
@@ -775,6 +829,10 @@ class McpServer:
             if name == "shijian_stats":
                 from . import ai_tools
                 plat = a.get("platform", "wechat")
+                if plat == "wechat":
+                    self._try_wx_sync()
+                else:
+                    self._ensure_qq_ready()
                 idx = self._wx_index() if plat == "wechat" else self._qq_index()
                 if not idx or not idx.is_file():
                     return (f"尚未打开 {plat} 索引，请先调用 "

@@ -42,6 +42,10 @@
 <div class="pref-list">
 <label class="pref-row"><span><strong>启动时开启 HTTP API</strong><small>监听 127.0.0.1:8737，用随机 token 鉴权。token 与端口写到 <code class="appdir-path" data-sub="api.json">%LOCALAPPDATA%\Shijian\api.json</code>。</small></span><input type="checkbox" id="prefApiOn"></label>
 <label class="pref-row"><span><strong>API 端口</strong><small>被占用时自动顺延。</small></span><input type="number" id="prefApiPort" min="1024" max="65535"></label>
+<label class="pref-row"><span><strong>启动时自动恢复微信索引</strong><small>重启后直接秒开已有微信索引，并在后台增量同步新消息，无需重复点「读取微信」。</small></span><input type="checkbox" id="prefAutoWx"></label>
+<label class="pref-row"><span><strong>启动时自动恢复 QQ 索引</strong><small>持久化保存已读取的 QQ 索引，重启后直接恢复，无需重复解密建库。</small></span><input type="checkbox" id="prefAutoQq"></label>
+<label class="pref-row"><span><strong>允许 MCP 自动读取微信</strong><small>开启后，AI 调用 MCP 查询微信记录时会自动恢复已有索引并增量同步 WAL 新消息。</small></span><input type="checkbox" id="prefMcpAutoWx"></label>
+<label class="pref-row"><span><strong>允许 MCP 自动读取 QQ</strong><small>开启后，AI 调用 MCP 查询 QQ 记录时会自动恢复已缓存的 QQ 索引。</small></span><input type="checkbox" id="prefMcpAutoQq"></label>
 </div>
 <p id="apiStat" class="muted" role="status"></p>
 <div class="modalbuttons"><button id="apiHandoff" class="primary"><i data-i="clipboard"></i>复制给 AI 的提示词</button><button id="apiMcp" class="soft">MCP 配置</button><button id="apiCopy" class="soft">复制 API 信息</button></div>

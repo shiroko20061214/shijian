@@ -51,6 +51,42 @@ async function wxDetect() {
   }
 }
 
+async function wxAutoResume() {
+  if (!window.pywebview?.api?.wx_resume) return false;
+  try {
+    const r = await rawApi().wx_resume('', false);
+    if (!r || !r.resumed) return false;
+    const chats = await rawApi().wx_chats();
+    wxS.db = r.db_dir || wxS.db || '';
+    wxS.chats = chats || [];
+    if (plusEdition) {
+      await wxPlus.opened(r);
+    } else {
+      wxHint('已自动恢复 ' + num(r.messages) + ' 条消息，' + num(wxS.chats.length) + ' 个会话。');
+      $('wxWorkspace').hidden = false;
+      wxPaintChats();
+      if (wxS.chats.length) { wxS.conv = wxS.chats[0].conv; wxPaintChats(); wxLoadMessages(); }
+    }
+    // 后台异步增量同步 WAL 新消息，不阻塞界面秒开
+    if (r.db_dir && window.pywebview?.api?.wx_sync) {
+      window.pywebview.api.wx_sync(r.db_dir, false).then(async sr => {
+        if (sr && sr.updated && sr.added > 0 && wxS.db === r.db_dir) {
+          wxS.chats = await rawApi().wx_chats();
+          if (plusEdition) {
+            await wxPlus.refresh(r.db_dir);
+          } else {
+            wxPaintChats();
+          }
+          toast('微信已自动同步 ' + num(sr.added) + ' 条新消息');
+        }
+      }).catch(() => {});
+    }
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
 async function wxOpen() {
   if (!wxS.db) { wxHint('先选一个账号。'); return; }
   const btn = $('wxOpen');

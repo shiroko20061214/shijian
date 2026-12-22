@@ -299,14 +299,16 @@ async function loadArchive(task){
   chooserState={items:[],kind:'',q:'',lastChat:null};
   await displayArchive(a);
 }
-async function displayArchive(a){
+async function displayArchive(a, silent=false){
   loadState={loaded:0,total:0,pending:0,busy:false,source:''};
   state.archive=a;state.conv='';state.kind='';state.order='desc';$('sort').textContent='最新在前';
   $('findChat').value=chooserState.q;resetFilters();$('filters').hidden=true;$('filtersBtn').setAttribute('aria-expanded','false');
   const types=a.types || ['文本','图片','文件','语音','视频','表情','引用','系统','卡片','其他'];
   $('type').innerHTML='<option value="">全部类型</option>'+types.map(t=>'<option>'+esc(t)+'</option>').join('');
   updateOrigin(a);
-  drawChats();nav(true);await query(true);if(a.note)toast(a.note);
+  drawChats();
+  if(!silent){nav(true);}else{$('resume').hidden=false;}
+  await query(true);if(a.note&&!silent)toast(a.note);
   if(a.pending>0)startBackgroundLoad();
 }
 
@@ -719,7 +721,28 @@ window.addEventListener('pywebviewready',()=>{
     document.querySelector('.hero p').textContent='打开 JSONL、拾笺档案或离线数据库备份，按会话、昵称和关键词查找消息。';
     $('archiveGuide').hidden=false;
     document.querySelector('.sources').hidden=true;
-  } else {detect().catch(error);}
+  } else {
+    detect().catch(error);
+    // 启动时按设置自动秒开已有缓存索引（微信 + QQ）
+    (async () => {
+      try {
+        const st = typeof rawApi().settings_all === 'function' ? await rawApi().settings_all() : {};
+        const app = (st && st.app) || {};
+        const resumed = [];
+        if (app.auto_load_qq !== false && !state.archive && typeof rawApi().qq_resume === 'function') {
+          const qr = await rawApi().qq_resume();
+          if (qr && qr.resumed && !state.archive) {
+            await displayArchive(qr, true);
+            resumed.push('QQ');
+          }
+        }
+        if (app.auto_load_wechat !== false && typeof wxAutoResume === 'function') {
+          if (await wxAutoResume()) resumed.push('微信');
+        }
+        if (resumed.length) toast('已自动恢复本地缓存（' + resumed.join(' / ') + '）');
+      } catch (_) {}
+    })();
+  }
   // ── 后端日志轮询：把 Python 侧的进度/诊断拉进面板 ──
   nav(false);
   if(typeof rawApi().ui_log!=='function')return;

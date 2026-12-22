@@ -373,12 +373,35 @@ async function platformAdapt(){
     }
   }catch(_){}
 }
+async function autoPrefsPaint(){
+  try{
+    const st=await rawApi().settings_all();
+    const app=(st&&st.app)||{};
+    const mcp=(st&&st.mcp)||{};
+    if($('prefAutoWx'))$('prefAutoWx').checked=app.auto_load_wechat!==false;
+    if($('prefAutoQq'))$('prefAutoQq').checked=app.auto_load_qq!==false;
+    if($('prefMcpAutoWx'))$('prefMcpAutoWx').checked=mcp.allow_auto_wechat!==false;
+    if($('prefMcpAutoQq'))$('prefMcpAutoQq').checked=mcp.allow_auto_qq!==false;
+  }catch(_){}
+}
+async function _saveToggle(patch){
+  try{
+    await rawApi().save_settings(patch);
+    toast('设置已保存');
+  }catch(e){error(e);}
+}
+if($('prefAutoWx'))$('prefAutoWx').onchange=()=>_saveToggle({app:{auto_load_wechat:$('prefAutoWx').checked}});
+if($('prefAutoQq'))$('prefAutoQq').onchange=()=>_saveToggle({app:{auto_load_qq:$('prefAutoQq').checked}});
+if($('prefMcpAutoWx'))$('prefMcpAutoWx').onchange=()=>_saveToggle({mcp:{allow_auto_wechat:$('prefMcpAutoWx').checked}});
+if($('prefMcpAutoQq'))$('prefMcpAutoQq').onchange=()=>_saveToggle({mcp:{allow_auto_qq:$('prefMcpAutoQq').checked}});
+
 window.addEventListener('pywebviewready',()=>{
   platformAdapt();
   adminPaint();
   viewPrefsPaint();
+  autoPrefsPaint();
   document.addEventListener('click',e=>{
-    if(e.target.closest?.('#navSettings'))setTimeout(adminPaint,80);
+    if(e.target.closest?.('#navSettings')){setTimeout(adminPaint,80);setTimeout(autoPrefsPaint,85);}
   },true);
 });
 const elevateBtn=$('elevate');

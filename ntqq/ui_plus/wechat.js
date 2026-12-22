@@ -223,10 +223,18 @@ const wxPlus = (() => {
       syncing = false;
     }
   }, 5000);
+  async function refresh(expectedDb) {
+    if (!loaded || opening) return;
+    if (expectedDb && openedDb && expectedDb !== openedDb) return;
+    drawChats();
+    if (history.length === 1 && !$('wxQ').value.trim()) {
+      await loadPage();
+    }
+  }
   bind('wxPrev', () => { if (history.length > 1) return loadPage(history.slice(0, -1)); });
   bind('wxNext', () => { if (next) return loadPage([...history, next]); });
   refreshButtons.forEach(b => bind(b.id, wxDetect));
   bind('wxSwitch', () => { showPicker(true); return wxDetect(); });
   bind('wxResume', () => showPicker(false));
-  return {beginDetect, endDetect, accounts, reading, opened, showPicker};
+  return {beginDetect, endDetect, accounts, reading, opened, showPicker, refresh};
 })();

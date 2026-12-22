@@ -28,7 +28,15 @@ from . import pictures
 DEFAULTS = {
     "api": {"enabled": False, "port": 8737},
     "view": {"online_avatars": True, "avatar_size": 100},
-    "app": {"elevate_hint": True},
+    "app": {
+        "elevate_hint": True,
+        "auto_load_wechat": True,
+        "auto_load_qq": True,
+    },
+    "mcp": {
+        "allow_auto_wechat": True,
+        "allow_auto_qq": True,
+    },
 }
 
 

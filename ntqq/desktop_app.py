@@ -1,4 +1,5 @@
 """Native dialogs and lifecycle for the offline desktop reader."""
+import json
 import os
 import re
 import time
@@ -91,10 +92,13 @@ def _pb_text(data, field):
 
 
 class Desktop(RuntimeSettings):
-    def __init__(self, folder):
+    def __init__(self, folder, qq_persist_dir=None):
         self._dir = Path(folder)
+        self._qq_dir = Path(qq_persist_dir) if qq_persist_dir else self._dir
+        self._qq_dir.mkdir(parents=True, exist_ok=True)
         self._runtimes = RuntimeManager()
-        self._index = self._dir / "messages.sqlite"
+        self._index = self._qq_dir / "messages.sqlite"
+        self._qq_meta_path = self._qq_dir / "meta.json"
         self._window = None
         self._worker = threading.Lock()
         # ⚠️ 必须可重入：messages() 持锁时会调用 _attach_pictures，
@@ -778,6 +782,12 @@ class Desktop(RuntimeSettings):
     def wx_open(self, db_dir=None):
         return self._wx4().open(db_dir)
 
+    def wx_resume(self, db_dir=None, sync=True):
+        return self._wx4().resume(db_dir, sync=bool(sync))
+
+    def wx_open_smart(self, db_dir=None, mode="auto"):
+        return self._wx4().open_smart(db_dir, mode=mode)
+
     def wx_sync(self, db_dir=None, force=False, allow_default=False):
         return self._wx4().sync_incremental(db_dir, force=bool(force), allow_default=bool(allow_default))
 
@@ -1034,8 +1044,48 @@ class Desktop(RuntimeSettings):
                     "若仍失败，到「设置 → 运行权限」点「以管理员身份重启」。")
             raise PermissionError(hint) from last
 
+    def _load_qq_meta(self) -> dict:
+        try:
+            data = json.loads(self._qq_meta_path.read_text("utf-8"))
+            return data if isinstance(data, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    def _save_qq_meta(self, source: str, source_path) -> None:
+        payload = {
+            "source": str(source or ""),
+            "source_path": str(source_path or ""),
+            "updated_at": int(time.time()),
+        }
+        tmp = self._qq_meta_path.with_suffix(".json.tmp")
+        try:
+            self._qq_dir.mkdir(parents=True, exist_ok=True)
+            tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), "utf-8")
+            os.replace(tmp, self._qq_meta_path)
+        except OSError:
+            tmp.unlink(missing_ok=True)
+
+    def qq_resume(self):
+        """快速恢复上次已持久化的 QQ 索引，避免每次重启重新解密建库。"""
+        with self._reader:
+            if not self._index.is_file():
+                return {"resumed": False, "reason": "no_index"}
+            try:
+                info = store.describe_index(self._index)
+            except Exception:                                 # noqa: BLE001
+                return {"resumed": False, "reason": "corrupt_index"}
+            if not info.get("messages") and not info.get("chats"):
+                return {"resumed": False, "reason": "empty_index"}
+            meta = self._load_qq_meta()
+            src = meta.get("source") or "QQ 缓存记录"
+            src_path = meta.get("source_path") or ""
+            self._source = src
+            self._source_path = src_path or None
+            return dict(info, resumed=True, source=src, source_path=src_path, fts_ready=True)
+
     def _import(self, rows, title, source=None, in_job=False, fast=False):
-        staging = self._dir / (uuid.uuid4().hex + ".building")
+        self._qq_dir.mkdir(parents=True, exist_ok=True)
+        staging = self._qq_dir / (uuid.uuid4().hex + ".building")
         try:
             with (nullcontext() if in_job else self._job("准备导入…")):
                 with closing_iterator(rows):
@@ -1044,13 +1094,14 @@ class Desktop(RuntimeSettings):
                 info = store.describe_index(staging)
                 self._check()
                 with self._reader:
-                    owned = self._dir / "messages.sqlite"
+                    owned = self._qq_dir / "messages.sqlite"
                     self._publish(staging, owned)
                     if self._archive_handle:
                         self._archive_handle.close()
                         self._archive_handle = None
                     self._index = owned
                     self._source, self._source_path = title, source
+                    self._save_qq_meta(title, source)
                 # fast 模式：全文索引丢到后台补，界面立刻可用
                 if fast:
                     self._spawn_fts(owned)
@@ -1105,18 +1156,20 @@ class Desktop(RuntimeSettings):
         path = self._selection[key]
         if path.suffix.lower() == ".sjdb":
             with self._job("正在打开索引档案…"):
-                staging = self._dir / (uuid.uuid4().hex + ".building")
+                self._qq_dir.mkdir(parents=True, exist_ok=True)
+                staging = self._qq_dir / (uuid.uuid4().hex + ".building")
                 try:
                     store.copy_archive(path, staging, self._set_status, self._check)
                     info = store.describe_index(staging)
                     self._check()
                     with self._reader:
-                        owned = self._dir / "messages.sqlite"
+                        owned = self._qq_dir / "messages.sqlite"
                         self._publish(staging, owned)
                         self._index = owned
                         self._source_path = path.resolve()
                         self._active_conv = None
                         self._source = path.name
+                        self._save_qq_meta(self._source, self._source_path)
                         if self._archive_handle:
                             self._archive_handle.close()
                             self._archive_handle = None
@@ -1873,7 +1926,8 @@ def run():
     if not win.ensure_runtime():
         return
     with tempfile.TemporaryDirectory(prefix="Shijian-") as tmp:
-        api = Desktop(tmp)
+        from .appdirs import app_dir as _app_dir
+        api = Desktop(tmp, qq_persist_dir=_app_dir() / "qq")
         try:
             webview.settings["ALLOW_FILE_URLS"] = False
             webview.settings["ALLOW_DOWNLOADS"] = False

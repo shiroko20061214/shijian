@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import sqlite3
 import tempfile
 import time
@@ -109,7 +110,8 @@ class TestReviewFixes(unittest.TestCase):
 
     def test_mcp_synthetic_qq_index_and_wx_sync_forwarding(self):
         """验证 MCP 通过 ApiService 正式方法查到合成 QQ 索引，且 4 项微信刷新均到达服务并报告失败。"""
-        with tempfile.TemporaryDirectory() as td:
+        with mock.patch.dict(os.environ, {"SHIJIAN_FEATURE_EXPERIMENTAL_AI": "1"}), \
+             tempfile.TemporaryDirectory() as td:
             qq_idx = Path(td) / "qq_index.sqlite"
             wx_idx = Path(td) / "wx_index.sqlite"
             last_ts = _make_synthetic_index(qq_idx, "group:998877", "合成QQ测试群", 25)

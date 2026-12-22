@@ -2,10 +2,13 @@
 """微信 4.x 页面后端：扫描密钥 → 解密 → 建索引 → 查询/导出。"""
 from __future__ import annotations
 
+import json
+import os
 import shutil
 import sqlite3
 import tempfile
 import threading
+import time
 import uuid
 from contextlib import contextmanager
 from pathlib import Path
@@ -22,6 +25,7 @@ class WeChat4Core:
         self._dir = Path(workdir) if workdir else app_dir() / "wechat4"
         self._dir.mkdir(parents=True, exist_ok=True)
         self._index = self._dir / "messages.sqlite"
+        self._meta_path = self._dir / "meta.json"
         self._source = ""
         self._status = ""
         self._busy = False
@@ -58,9 +62,122 @@ class WeChat4Core:
         self._cancel.set()
         return True
 
+    # ── 元数据（仅记录账号目录，不存任何密钥）──────────
+    def _load_meta(self) -> dict:
+        try:
+            data = json.loads(self._meta_path.read_text("utf-8"))
+            return data if isinstance(data, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    def _save_meta(self, db_dir: str, account: str, source: str) -> None:
+        payload = {
+            "db_dir": db_dir,
+            "account": account,
+            "source": source,
+            "updated_at": int(time.time()),
+        }
+        tmp = self._meta_path.with_suffix(".json.tmp")
+        try:
+            tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2), "utf-8")
+            os.replace(tmp, self._meta_path)
+        except OSError:
+            tmp.unlink(missing_ok=True)
+
     # ── 检测 ────────────────────────────────────────
     def detect(self):
         return {"accounts": wechat4_pc.accounts()}
+
+    # ── 快速恢复已有索引（免全量重建）────────────────
+    def resume(self, db_dir=None, sync: bool = True) -> dict:
+        """
+        直接复用磁盘上已有的 messages.sqlite（<50ms），避免重启后全量解密重建。
+        若传入 db_dir 且与已有索引记录的账号不一致，返回 account_mismatch 防止串号。
+        """
+        if not self._index.is_file():
+            return {"resumed": False, "reason": "no_index"}
+        meta = self._load_meta()
+        meta_dir = ""
+        if meta.get("db_dir"):
+            try:
+                meta_dir = str(Path(meta["db_dir"]).resolve())
+            except OSError:
+                meta_dir = str(meta["db_dir"])
+        req_dir = ""
+        if db_dir:
+            try:
+                req_dir = str(Path(db_dir).resolve())
+            except OSError:
+                req_dir = str(db_dir)
+
+        if req_dir and meta_dir and req_dir != meta_dir:
+            return {"resumed": False, "reason": "account_mismatch"}
+
+        target_dir = req_dir or meta_dir
+        if not target_dir:
+            accs = wechat4_pc.accounts()
+            if accs:
+                try:
+                    target_dir = str(Path(accs[0]["db_dir"]).resolve())
+                except OSError:
+                    target_dir = str(accs[0]["db_dir"])
+
+        try:
+            info = store.describe_index(self._index)
+        except Exception:
+            return {"resumed": False, "reason": "corrupt_index"}
+
+        if not info.get("messages") and not info.get("chats"):
+            return {"resumed": False, "reason": "empty_index"}
+
+        account = meta.get("account") or (Path(target_dir).parent.name if target_dir else "")
+        source = meta.get("source") or (f"微信 {account}" if account else "微信")
+        self._db_dir = target_dir
+        self._opened_db_dir = target_dir
+        self._source = source
+        if target_dir and not meta_dir:
+            self._save_meta(target_dir, account, source)
+
+        sync_info = None
+        if sync and target_dir:
+            try:
+                sync_info = self.sync_incremental(target_dir, force=False)
+                if isinstance(sync_info, dict) and sync_info.get("updated"):
+                    info = store.describe_index(self._index)
+            except Exception as exc:
+                sync_info = {"updated": False, "added": 0, "error": str(exc)}
+
+        return {
+            "resumed": True,
+            "account": account,
+            "db_dir": self._opened_db_dir,
+            "messages": info.get("messages", 0),
+            "chats": len(info.get("chats", [])),
+            "source": self._source,
+            "sync": sync_info,
+        }
+
+    def open_smart(self, db_dir=None, mode: str = "auto") -> dict:
+        """
+        智能打开微信：
+          - mode='auto'        优先秒开已有索引并增量追平 WAL，没有索引时自动全量重建；
+          - mode='incremental' 仅复用已有索引并增量追平，没有索引时报错；
+          - mode='full'        强制全量解密并重建索引。
+        """
+        m = (mode or "auto").strip().lower()
+        if m == "full":
+            r = self.open(db_dir)
+            r["mode"] = "full"
+            return r
+        r = self.resume(db_dir, sync=True)
+        if r.get("resumed"):
+            r["mode"] = "incremental"
+            return r
+        if m == "incremental":
+            raise ValueError(f"无法增量恢复微信索引（{r.get('reason')}），请先全量读取或使用 mode='auto'。")
+        r = self.open(db_dir)
+        r["mode"] = "full"
+        return r
 
     # ── 打开 ────────────────────────────────────────
     def open(self, db_dir=None):
@@ -110,6 +227,7 @@ class WeChat4Core:
                     self._opened_db_dir = str(Path(db_dir).resolve())
                     self._last_sig = wechat4_pc.db_signature(db_dir)
                     self._source = f"微信 {Path(db_dir).parent.name}"
+                    self._save_meta(self._opened_db_dir, Path(db_dir).parent.name, self._source)
                 finally:
                     staging.unlink(missing_ok=True)
                 return {"account": Path(db_dir).parent.name,

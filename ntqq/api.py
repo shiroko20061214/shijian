@@ -105,7 +105,8 @@ class ApiService:
         if self._desktop is None:
             import tempfile as _t
             from .desktop_app import Desktop
-            self._desktop = Desktop(_t.mkdtemp(prefix="shijian-api-"))
+            self._desktop = Desktop(_t.mkdtemp(prefix="shijian-api-"),
+                                    qq_persist_dir=app_dir() / "qq")
         return self._desktop
 
     def close(self):
@@ -170,11 +171,28 @@ class ApiService:
     def wx_accounts(self) -> dict:
         return self._d().wx_detect()
 
-    def wx_open(self, db_dir: str = "") -> dict:
-        return self._d().wx_open(db_dir or None)
+    def wx_open(self, db_dir: str = "", mode: str = "auto") -> dict:
+        return self._d().wx_open_smart(db_dir or None, mode=mode or "auto")
+
+    def wx_resume(self, db_dir: str = "", sync: bool = True) -> dict:
+        return self._d().wx_resume(db_dir or None, sync=bool(sync))
 
     def wx_sync(self, db_dir: str = "", force: bool = False, allow_default: bool = True) -> dict:
         return self._d().wx_sync(db_dir or None, force=bool(force), allow_default=bool(allow_default))
+
+    def qq_resume(self) -> dict:
+        d = self._d()
+        r = d.qq_resume()
+        if r.get("resumed"):
+            self._opened = {
+                "path": r.get("source_path") or r.get("source") or "",
+                "conv": "",
+                "title": r.get("source") or "QQ 缓存记录",
+                "chats": r.get("chats", []),
+                "types": r.get("types", []),
+                "messages": r.get("messages", 0),
+            }
+        return r
 
     def qq_index_path(self):
         d = self._d()
@@ -215,24 +233,64 @@ class ApiService:
     def wx_cancel(self) -> dict:
         return self._d().wx_cancel()
 
-    def open(self, path: str, key: str = "", conv: str = "") -> dict:
+    def open(self, path: str = "", key: str = "", conv: str = "", mode: str = "auto") -> dict:
         """
         打开消息库。
 
-        path : nt_msg.db 路径
-        key  : 数据库密钥；留空则自动从 QQ 取
+        path : nt_msg.db 路径（可选；省略时优先恢复已缓存的 QQ 索引，否则自动选择主库）
+        key  : 数据库密钥；留空则自动从钥匙串或 QQ 取
         conv : 只索引这一个会话（group:123 / private:456）。
                留空则读完整个库（15 万条约 60 秒）。
+        mode : auto（默认，优先复用已有缓存索引）/ cached（仅用缓存）/ full（强制重建）
 
         ⚠️ QQ 运行时独占 db 文件，此时只能读会话级（走 work 缓存副本）。
         """
         from . import chats
+
+        m = (mode or "auto").strip().lower()
+        if not conv and m in ("auto", "cached"):
+            resumed = self.qq_resume()
+            if resumed.get("resumed"):
+                want = str(Path(path).resolve()) if path else ""
+                got_p = str(resumed.get("source_path") or "")
+                try:
+                    got_norm = str(Path(got_p).resolve()) if got_p else ""
+                except OSError:
+                    got_norm = got_p
+                if not want or (got_norm and want == got_norm):
+                    return {
+                        "opened": got_p or resumed.get("source", ""),
+                        "messages": self._opened["messages"],
+                        "chats": len(self._opened["chats"]),
+                        "resumed": True,
+                    }
+            if m == "cached":
+                raise ValueError("本地还没有匹配的 QQ 缓存索引，请传 path 或使用 mode='auto'。")
+
+        if not path:
+            stores = self.sources().get("stores") or []
+            if not stores:
+                raise ValueError("未检测到本机 QQ 消息库（nt_msg.db），请手动传 path。")
+            stores.sort(key=lambda s: (bool(s.get("login_active")), int(s.get("size") or 0)), reverse=True)
+            path = str(stores[0].get("path") or "")
 
         p = Path(path)
         if not p.is_file():
             raise ValueError(f"文件不存在: {path}")
 
         d = self._d()
+
+        if not key:
+            # 优先查本机安全缓存（macOS 钥匙串 / 环境变量），无需 QQ 进程注入
+            try:
+                from . import keyscan
+                salt = keyscan.read_salt(str(p))
+                if salt:
+                    cached = keyscan._load_cached_qq_key(salt, lambda _k: True)
+                    if cached:
+                        key = cached
+            except Exception:                                 # noqa: BLE001
+                pass
 
         if not key:
             from . import qqclient
@@ -245,7 +303,7 @@ class ApiService:
             except Exception:                                 # noqa: BLE001
                 pass
         if not key:
-            raise ValueError("需要数据库密钥。请传 key，或先启动并登录 QQ。")
+            raise ValueError("需要数据库密钥。请传 key，或先启动并登录 QQ / 缓存 QQ 密钥。")
 
         d._selection[str(p)] = p
         d._active = {"path": str(p), "key": key, "work": None}
@@ -504,6 +562,13 @@ class ApiService:
 
     # ── 内部 ────────────────────────────────────────
     def _need_open(self):
+        if not self._opened:
+            try:
+                from . import appsettings
+                if (appsettings.get("mcp") or {}).get("allow_auto_qq", True):
+                    self.qq_resume()
+            except Exception:                                 # noqa: BLE001
+                pass
         if not self._opened:
             raise ValueError(
                 "尚未打开消息库。\n"
