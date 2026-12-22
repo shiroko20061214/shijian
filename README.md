@@ -1,5 +1,7 @@
 # 拾笺 · Shijian
 
+[![License: GPL-3.0](docs/badges/license-gpl-3.0.svg)](LICENSE) ![Anthropic: NO CLAUDE](docs/badges/no-claude.svg)
+
 在 Windows 上浏览、搜索和导出 QQ 与微信聊天记录。支持 MCP 和 HTTP API，让 AI 客户端也能读取、检索聊天档案。
 
 ## 下载与使用
